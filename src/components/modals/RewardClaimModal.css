@@ -1,0 +1,234 @@
+.rc-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.9);
+    backdrop-filter: blur(20px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.rc-content {
+    width: 100%;
+    max-width: 1200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.rc-rewards-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3rem;
+}
+
+.rc-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 3rem;
+    font-weight: 900;
+    color: #fff;
+    text-align: center;
+    letter-spacing: 0.2em;
+    font-style: italic;
+    text-shadow: 0 0 30px rgba(255,255,255,0.3);
+    margin-bottom: 2rem;
+}
+
+.rc-items {
+    display: flex;
+    gap: 3rem;
+}
+
+.rc-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+}
+
+.rc-icon-box {
+    width: 120px;
+    height: 120px;
+    border-radius: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    border: 4px solid rgba(255,255,255,0.1);
+}
+
+.rc-icon-box.gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.rc-icon-box.gems { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.rc-icon-box.pack { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+.rc-val {
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: #fff;
+    font-style: italic;
+}
+
+.rc-hint {
+    font-size: 1rem;
+    font-weight: 800;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.4em;
+    margin-top: 4rem;
+}
+
+/* Gacha Styles */
+.rc-gacha-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 1200px;
+    height: 100%;
+    justify-content: center;
+}
+
+.rc-grid-343 {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+    width: 100%;
+}
+
+.rc-row {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+}
+
+.rc-card-wrapper {
+    width: 160px;
+    height: 220px;
+    cursor: pointer;
+    perspective: 1000px;
+}
+
+/* Rarity Specific Effects */
+.rc-card-back {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border-radius: 16px;
+    border: 3px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    transition: all 0.3s;
+}
+
+.rc-card-back:hover {
+    border-color: rgba(255,255,255,0.4);
+    box-shadow: 0 0 20px rgba(255,255,255,0.2);
+}
+
+.rc-card-front {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Glows */
+.glow-sr {
+    box-shadow: 0 0 30px #f97316 !important;
+    border-color: #f97316 !important;
+}
+
+.glow-ur {
+    box-shadow: 0 0 40px #ef4444 !important;
+    border-color: #ef4444 !important;
+}
+
+/* Shake Animation for UR */
+@keyframes shake {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    25% { transform: translate(-2px, -2px) rotate(-1deg); }
+    50% { transform: translate(2px, 2px) rotate(1deg); }
+    75% { transform: translate(-2px, 2px) rotate(-1deg); }
+}
+
+.shake {
+    animation: shake 0.15s infinite;
+}
+
+/* Showcase Overlay */
+.rc-showcase-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.rc-showcase-card {
+    transform-origin: center;
+    scale: 2.5;
+    animation: slow-rotate 10s linear infinite;
+}
+
+@keyframes slow-rotate {
+    0% { transform: perspective(1000px) rotateY(-5deg) rotateX(2deg); }
+    50% { transform: perspective(1000px) rotateY(5deg) rotateX(-2deg); }
+    100% { transform: perspective(1000px) rotateY(-5deg) rotateX(2deg); }
+}
+
+/* Footer Actions */
+.rc-footer-actions {
+    display: flex;
+    gap: 2rem;
+    margin-top: 3rem;
+}
+
+.rc-quick-btn {
+    padding: 1rem 3rem;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 99px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+}
+
+.rc-quick-btn:hover {
+    background: rgba(255,255,255,0.2);
+}
+
+.rc-finish-btn {
+    padding: 1rem 4rem;
+    background: #fff;
+    color: #000;
+    border: none;
+    border-radius: 99px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(255,255,255,0.2);
+}
+
+@media (max-width: 768px) {
+    .rc-items { flex-direction: column; gap: 2rem; }
+    .rc-title { font-size: 2rem; }
+    .rc-val { font-size: 1.8rem; }
+    .rc-icon-box { width: 80px; height: 80px; border-radius: 24px; }
+    .rc-card-wrapper { width: 100px; height: 140px; }
+    .rc-row { gap: 0.5rem; }
+    .rc-showcase-card { scale: 1.5; }
+}

@@ -1,0 +1,191 @@
+.rr-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 6, 15, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  padding: 1rem;
+}
+
+.rr-card {
+  width: min(580px, 96vw);
+  border-radius: 28px; /* Bubble base */
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  background: var(--bg-card);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.08); /* elevated drop shadow */
+}
+
+/* Header */
+.rr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rr-turn-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-secondary);
+  background: var(--bg-dark); /* surface */
+  border: none;
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.rr-winner-label {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.winner-player { color: #4ade80; text-shadow: 0 0 20px rgba(74, 222, 128, 0.6); }
+.winner-ai     { color: #f87171; text-shadow: 0 0 20px rgba(248, 113, 113, 0.6); }
+.winner-tie    { color: #fbbf24; text-shadow: 0 0 20px rgba(251, 191, 36, 0.5); }
+
+/* Comparison layout */
+.rr-comparison {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.rr-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.25rem 0.75rem;
+  border-radius: 20px;
+  border: none;
+  background: var(--bg-dark); /* subtle pop against card */
+  position: relative;
+  transition: background 0.3s;
+}
+
+.rr-side--win {
+  background: rgba(74, 222, 128, 0.1);
+}
+
+.rr-side-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+/* Mini cards */
+.rr-mini-cards {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.rr-mini-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 40px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  border: none;
+}
+
+.rr-mini-card--number { background: #ffffff; color: var(--text-primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+.rr-mini-card--operator { background: #f1efd9; color: var(--accent-secondary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+.rr-mini-card--rare  { box-shadow: 0 0 0 1px var(--accent-secondary); }
+.rr-mini-card--super { box-shadow: 0 0 0 1px var(--rarity-super); }
+
+.rr-expression {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.rr-result-val {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.rr-pts-badge {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: rgba(74, 222, 128, 0.2);
+  color: #4ade80;
+  border: none;
+  border-radius: 999px;
+  padding: 2px 12px;
+}
+
+.rr-pts-badge--ai {
+  background: rgba(248, 113, 113, 0.2);
+  color: #f87171;
+}
+
+.rr-vs {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* Next button */
+.rr-next-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--accent-primary), #ffb870);
+  border: none;
+  border-radius: 9999px;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: var(--glow-button), inset 0 -4px 0 rgba(0,0,0,0.15);
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rr-next-btn:hover {
+  transform: scale(1.02);
+  box-shadow: var(--glow-button), inset 0 -4px 0 rgba(0,0,0,0.2);
+}
+
+@media (max-width: 480px) {
+  .rr-card { padding: 1.25rem; gap: 1rem; }
+  .rr-result-val { font-size: 1.3rem; }
+  .rr-mini-card { width: 26px; height: 32px; font-size: 0.8rem; }
+}
+
+.rr-special-effect-banner {
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.15), transparent);
+  color: #fbbf24;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  padding: 8px;
+  text-align: center;
+  border-top: 1px solid rgba(251, 191, 36, 0.1);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.1);
+  margin: -0.5rem 0;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+}

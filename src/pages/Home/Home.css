@@ -1,0 +1,113 @@
+/* ══════════════════════════════════════════
+   HOME PAGE PREMIUM STYLES
+   Glassmorphism 2.0 + Bento Grid
+   ══════════════════════════════════════════ */
+
+.home-premium-container {
+  min-height: 100%;
+  background-color: var(--color-bg);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism Panels */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 32px 0 rgba(139, 80, 0, 0.1);
+}
+
+.dark .glass-panel {
+  background: rgba(28, 28, 15, 0.55);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+
+
+/* Metallic Shimmer Animation */
+.metallic-shimmer {
+  background: linear-gradient(135deg, #8b5000 0%, #b36b00 50%, #ffdcbe 51%, #8b5000 100%);
+  background-size: 200% 200%;
+  animation: shimmer 4s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 200% 200%; }
+}
+
+/* Math Particles Background */
+.math-particle {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.08;
+  font-family: var(--font-headline);
+  font-weight: 900;
+  color: var(--color-primary);
+  user-select: none;
+}
+
+/* Bento Card Transitions */
+.bento-card {
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.bento-card:hover {
+  transform: translateY(-8px) scale(1.01);
+  box-shadow: var(--shadow-xl);
+}
+
+/* Difficulty Button Styling */
+.difficulty-chip {
+  padding: 0.5rem 1.5rem;
+  border-radius: 9999px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.difficulty-chip.active {
+  background-color: var(--color-primary);
+  color: white;
+  box-shadow: 0 4px 12px rgba(139, 80, 0, 0.3);
+}
+
+.difficulty-chip.inactive {
+  background-color: var(--color-surface-container);
+  color: var(--color-text-muted);
+}
+
+.difficulty-chip.inactive:hover {
+  border-color: var(--color-primary-20);
+  color: var(--color-primary);
+}
+
+/* Custom Gradients */
+.gradient-text {
+  background: linear-gradient(135deg, var(--color-primary) 0%, #ffb870 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Squish effect for buttons */
+.btn-squish {
+  transition: transform 0.1s ease;
+}
+
+.btn-squish:active {
+  transform: scale(0.96) translateY(2px);
+}
+
+/* Floating Animation */
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-15px) rotate(2deg); }
+}
+
+.animate-float {
+  animation: float-slow 6s ease-in-out infinite;
+}
