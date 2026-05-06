@@ -3,7 +3,6 @@ import type { Rarity } from '../../types/game';
 import { CARD_METADATA } from '../../data/cardMetadata';
 import type { StoreApi } from 'zustand';
 import type { CollectionCard } from '../../types/player.types';
-import { REWARD_SETS } from '../../data/rewardSets';
 import { RESONANCE_COMBOS, type ResonanceCombo } from '../../data/resonanceData';
 
 /**
@@ -64,8 +63,6 @@ export const createCollectionSlice = (
 ) => ({
   /** Kho lưu trữ toàn bộ thẻ bài người chơi sở hữu */
   collection: STARTER_COLLECTION,
-  /** Danh sách các bộ sưu tập đã hoàn thành nhận thưởng */
-  completedRewardSets: [] as string[],
   /** Danh sách các thẻ đã nhận thưởng lần đầu trong Thư viện */
   libraryRewardsClaimed: [] as string[],
   /** Danh sách các thẻ mới mở khóa chưa xem (hiện chấm đỏ notification) */
@@ -122,8 +119,6 @@ export const createCollectionSlice = (
         newlyUnlockedCards: newlyUnlocked
       } as Partial<PlayerState>;
     });
-    // Kiểm tra xem việc thêm thẻ mới có giúp hoàn thành bộ sưu tập nào không
-    get().checkRewardSets();
   },
 
   /** Đánh dấu thẻ đã được xem trong Thư viện để xóa thông báo "Mới" */
@@ -166,9 +161,12 @@ export const createCollectionSlice = (
     const mastery = state.cardMastery[cardId];
     if (!mastery || mastery.completedLevels.includes(level)) return { success: false, coins: 0, gems: 0 };
 
-    // Thưởng tăng dần theo cấp độ thông thạo
-    const rewardCoins = 100000 * Math.pow(2, level - 1);
-    const rewardGems = 200 * Math.pow(2, level - 1);
+    const req = level === 1 ? 10 : level === 2 ? 25 : level === 3 ? 50 : level === 4 ? 100 : 250;
+    if (mastery.matchesPlayed < req) return { success: false, coins: 0, gems: 0 };
+
+    // Thưởng tăng dần theo cấp độ thông thạo (Cân bằng lại: L1: 1k, L2: 2.5k, L3: 7.5k, L4: 20k, L5: 50k)
+    const rewardCoins = level === 1 ? 1000 : level === 2 ? 2500 : level === 3 ? 7500 : level === 4 ? 20000 : 50000;
+    const rewardGems = level === 1 ? 10 : level === 2 ? 25 : level === 3 ? 75 : level === 4 ? 200 : 500;
     
     set((s: PlayerState) => {
       const nextCollection = { ...s.collection };
@@ -199,8 +197,9 @@ export const createCollectionSlice = (
     const { coins, collection } = get();
     if (coins < cost) return false;
     const card = collection[cardKey];
-    // Chỉ thẻ bài hiếm (Rare trở lên) mới có thể nâng cấp, giới hạn cấp 50
-    if (!card || card.rarity === 'normal' || card.level >= 50) return false;
+    // Thẻ hiếm trở lên mới nâng cấp được. Giới hạn cấp độ dựa trên Sao Đỏ (Mặc định 50, +10 mỗi Sao Đỏ)
+    const maxLevel = 50 + ((card.redStars || 0) * 10);
+    if (!card || card.rarity === 'normal' || card.level >= maxLevel) return false;
 
     set((state: PlayerState) => ({
       coins: state.coins - cost,
@@ -216,10 +215,11 @@ export const createCollectionSlice = (
    * Tiêm điểm thăng hoa (Evolution Points) vào thẻ bài bằng cách tiêu thụ thẻ thừa và Vàng.
    * Khi điểm tích lũy đủ, thẻ bài sẽ thăng hạng Sao (Star Rank Up).
    */
-  injectEvoPoints: (cardKey: string, materials: Record<string, number>, coinCost: number, pointsToAdd: number) => {
+  injectEvoPoints: (payload: { cardKey: string, materials: Record<string, number>, cost: number, pointsToAdd: number, providedBooks?: number }) => {
     const { collection, coins } = get();
+    const { cardKey, materials, cost, pointsToAdd, providedBooks = 0 } = payload;
     const targetCard = collection[cardKey];
-    if (!targetCard || coins < coinCost) return false;
+    if (!targetCard || coins < cost) return false;
 
     set((state: PlayerState) => {
       const nextCollection = { ...state.collection };
@@ -239,8 +239,12 @@ export const createCollectionSlice = (
       let newStars = nextCollection[cardKey].stars;
 
       // Xử lý thăng hạng Sao nếu điểm vượt ngưỡng (Star Overflow)
-      while (newStars < 5) {
-        const needed = [1, 2, 4, 8, 16][newStars];
+      // GIỚI HẠN: Chỉ cho phép thăng hoa dựa trên cấp độ hiện tại (Cấp 10 -> 1*, Cấp 40 -> 4*)
+      const maxStarsAllowed = Math.floor(targetCard.level / 10);
+      const neededTable = [1, 2, 3, 4, 5];
+      
+      while (newStars < 5 && newStars < maxStarsAllowed) {
+        const needed = neededTable[newStars];
         if (newEvoPoints >= needed) {
           newEvoPoints -= needed;
           newStars += 1;
@@ -249,47 +253,42 @@ export const createCollectionSlice = (
         }
       }
 
+      // Xử lý thăng hạng Sao Đỏ (Red Star Ascension)
+      // Điều kiện: Đã đạt 5 Sao Vàng và Cấp độ đạt mốc (50, 60, 70...)
+      let newRedStars = nextCollection[cardKey].redStars || 0;
+      let usedBooks = 0;
+      const maxRedStarsAllowed = Math.max(0, Math.floor((targetCard.level - 40) / 10)); // Lv 50 -> 1, Lv 60 -> 2...
+
+      if (newStars === 5) {
+        const redStarNeededTable = [2, 4, 6, 8, 10];
+        while (newRedStars < maxRedStarsAllowed && newRedStars < 5) {
+          const neededRed = redStarNeededTable[newRedStars];
+          // Kiểm tra đủ điểm VÀ đủ sách (Chỉ thăng hoa nếu người dùng đã bỏ sách vào)
+          if (newEvoPoints >= neededRed && usedBooks < providedBooks) {
+            newEvoPoints -= neededRed;
+            newRedStars += 1;
+            usedBooks += 1;
+          } else {
+            break;
+          }
+        }
+      }
+
       nextCollection[cardKey] = {
         ...nextCollection[cardKey],
         stars: newStars,
+        redStars: newRedStars,
         evoPoints: newEvoPoints
       };
 
       return { 
         collection: nextCollection,
-        coins: state.coins - coinCost
+        coins: state.coins - cost,
+        redAscensionBooks: state.redAscensionBooks - usedBooks
       } as Partial<PlayerState>;
     });
 
-    // Sau khi thăng hoa, kiểm tra lại bộ sưu tập
-    get().checkRewardSets();
     return true;
   },
 
-  /** 
-   * Tự động kiểm tra toàn bộ các bộ sưu tập (Reward Sets).
-   * Nếu người chơi sở hữu đủ các thẻ bài theo yêu cầu của bộ sưu tập, trao thưởng Vàng và Kim cương.
-   */
-  checkRewardSets: () => {
-    const state = get();
-    const newlyCompleted: string[] = [];
-    
-    REWARD_SETS.forEach(setInfo => {
-      if (!state.completedRewardSets.includes(setInfo.id) && setInfo.requirement(state.collection)) {
-        newlyCompleted.push(setInfo.id);
-      }
-    });
-
-    if (newlyCompleted.length > 0) {
-      newlyCompleted.forEach(id => {
-        const setInfo = REWARD_SETS.find(s => s.id === id)!;
-        set((s: PlayerState) => ({
-          completedRewardSets: [...s.completedRewardSets, id],
-          coins: s.coins + (setInfo.reward.coins || 0),
-          gems: s.gems + (setInfo.reward.gems || 0),
-          pendingUnlocks: [...s.pendingUnlocks, `Bộ Sưu Tập: ${setInfo.name}`]
-        }) as Partial<PlayerState>);
-      });
-    }
-  }
 });

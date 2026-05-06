@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { usePlayerStore } from '../../store/playerStore';
 
 interface AttackEffectProps {
   attacker: 'player' | 'ai';
@@ -9,6 +10,9 @@ interface AttackEffectProps {
 }
 
 const AttackEffect: React.FC<AttackEffectProps> = ({ attacker, isCritical, score, onComplete }) => {
+  const performanceMode = usePlayerStore(s => s.performanceMode);
+  const isEco = performanceMode === 'ECO';
+  const isUltra = performanceMode === 'ULTRA';
   // Screen Crack paths for SVG
   const crackPaths = [
     "M0,0 L100,100 M100,0 L0,100",
@@ -32,7 +36,7 @@ const AttackEffect: React.FC<AttackEffectProps> = ({ attacker, isCritical, score
           transition={{ duration: 1.2, times: [0, 0.7, 1], ease: "circIn" }}
           className="absolute flex flex-col items-center"
         >
-          <span className={`text-9xl font-black italic drop-shadow-[0_0_30px_rgba(255,255,255,0.8)] ${isCritical ? 'text-orange-500' : 'text-primary'}`}>
+          <span className={`text-9xl font-black italic drop-shadow-[0_0_${isUltra ? '60px' : '30px'}_rgba(255,255,255,0.8)] ${isCritical ? 'text-orange-500' : 'text-primary'}`}>
             +{score}
           </span>
           <span className="text-2xl font-bold text-white uppercase tracking-[1em] mt-2 opacity-60">
@@ -41,23 +45,27 @@ const AttackEffect: React.FC<AttackEffectProps> = ({ attacker, isCritical, score
         </motion.div>
 
         {/* PHASE 2: Atomic Explosion (Starts at 1s) */}
-        <motion.div
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ 
-            scale: [0, 0, 20], 
-            opacity: [0, 0, 1, 0] 
-          }}
-          transition={{ duration: 3, times: [0, 0.33, 0.35, 1], ease: "easeOut" }}
-          className={`absolute w-[512px] h-[512px] rounded-full blur-md z-40 ${isCritical ? 'bg-orange-400' : 'bg-white'}`}
-        />
+        {!isEco && (
+          <motion.div
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ 
+              scale: [0, 0, 20], 
+              opacity: [0, 0, 1, 0] 
+            }}
+            transition={{ duration: 3, times: [0, 0.33, 0.35, 1], ease: "easeOut" }}
+            className={`absolute w-[512px] h-[512px] rounded-full blur-md z-40 ${isCritical ? 'bg-orange-400' : 'bg-white'}`}
+          />
+        )}
 
         {/* Screen Flash */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 0, 1, 0] }}
-          transition={{ duration: 3, times: [0, 0.33, 0.35, 1] }}
-          className="absolute inset-0 bg-white z-50"
-        />
+        {!isEco && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 0, 1, 0] }}
+            transition={{ duration: 3, times: [0, 0.33, 0.35, 1] }}
+            className="absolute inset-0 bg-white z-50"
+          />
+        )}
 
         {/* PHASE 3: Final Result (Starts at 1.2s - stays for 2s) */}
         <motion.div
@@ -98,7 +106,7 @@ const AttackEffect: React.FC<AttackEffectProps> = ({ attacker, isCritical, score
       </div>
 
       {/* Screen Crack Effect (Triggered by isCritical) */}
-      {isCritical && (
+      {isCritical && !isEco && (
         <div className="absolute inset-0 z-60 flex items-center justify-center">
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             {crackPaths.map((path, i) => (

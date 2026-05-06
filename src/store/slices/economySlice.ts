@@ -34,15 +34,15 @@ export const createEconomySlice = (
   wins: 0,
   /** Trạng thái đã hoàn thành hướng dẫn tân thủ */
   hasCompletedTutorial: false,
-  /** Chế độ đồ họa tối giản (Lite Mode) */
-  isLiteMode: false,
+  /** Chế độ đồ họa (ECO, BALANCED, ULTRA) */
+  performanceMode: 'BALANCED' as 'ECO' | 'BALANCED' | 'ULTRA',
   /** Trạng thái tắt tiếng (Muted) */
   isMuted: false,
 
   /** Đánh dấu đã xong hướng dẫn */
   completeTutorial: () => set({ hasCompletedTutorial: true } as Partial<PlayerState>),
-  /** Bật/Tắt chế độ đồ họa nhẹ */
-  toggleLiteMode: () => set((s: PlayerState) => ({ isLiteMode: !s.isLiteMode }) as Partial<PlayerState>),
+  /** Thiết lập chế độ hiệu năng */
+  setPerformanceMode: (mode: 'ECO' | 'BALANCED' | 'ULTRA') => set({ performanceMode: mode } as Partial<PlayerState>),
   /** Bật/Tắt âm thanh */
   toggleMute: () => set((s: PlayerState) => ({ isMuted: !s.isMuted }) as Partial<PlayerState>),
 
@@ -51,6 +51,9 @@ export const createEconomySlice = (
 
   /** Thêm Kim cương vào tài khoản */
   addGems: (amount: number) => set((state: PlayerState) => ({ gems: state.gems + amount }) as Partial<PlayerState>),
+  
+  /** Thêm Sách Thăng Hoa Đỏ vào tài khoản */
+  addRedAscensionBooks: (amount: number) => set((state: PlayerState) => ({ redAscensionBooks: state.redAscensionBooks + amount }) as Partial<PlayerState>),
   
   /** 
    * Thêm XP và tự động tính toán thăng cấp.
@@ -180,12 +183,27 @@ export const createEconomySlice = (
     let finalPack = null;
     let earnedCards: { value: string; type: 'number' | 'operator'; rarity: Rarity }[] = [];
     
+    // --- PHẦN THƯỞNG CHƠI LẠI (REPLAY REWARDS) ---
+    const stage = get().stages.find(s => s.id === stageId);
+    const isBoss = stage?.type === 'boss';
+    let replayGold = 0;
+    let droppedBook = false;
+
+    // Nếu đã đạt 3 sao từ trước, lần chơi này là chơi lại (Replay)
+    if (previousStars >= 3) {
+      replayGold = isBoss ? 10000 : 5000;
+      // Tỷ lệ 10% rơi Sách Thăng Hoa Đỏ khi đánh Boss
+      if (isBoss && Math.random() < 0.1) {
+        droppedBook = true;
+      }
+    }
+
     // Kiểm tra xem người chơi có đạt cột mốc sao mới không để trao thưởng (tránh nhận thưởng lại lần 2)
     const shouldGiveGold = newStars >= 1 && previousStars < 1;
     const shouldGiveGems = newStars >= 2 && previousStars < 2;
     const shouldGivePack = newStars >= 3 && previousStars < 3;
 
-    const earnedGold = shouldGiveGold ? gold : 0;
+    const earnedGold = (shouldGiveGold ? gold : 0) + replayGold;
     const earnedGems = shouldGiveGems ? gems : 0;
 
     if (shouldGivePack && packType) {
@@ -211,14 +229,19 @@ export const createEconomySlice = (
     
     if (earnedGold > 0) get().addCoins(earnedGold);
     if (earnedGems > 0) get().addGems(earnedGems);
+    if (droppedBook) get().addRedAscensionBooks(1);
     
-    // Thêm vào danh sách thông báo phần thưởng đang chờ xử lý (Pending Unlocks)
-    if (earnedGold > 0 || earnedGems > 0 || shouldGivePack) {
+    // Thêm vào danh sách thông báo phần thưởng đang chờ xử lý
+    let pendingMsg = `Phần thưởng vượt ải ${stageId}: ${earnedGold} Vàng`;
+    if (earnedGems > 0) pendingMsg += `, ${earnedGems} Kim cương`;
+    if (droppedBook) pendingMsg += `, 1 Sách Toán`;
+    
+    if (earnedGold > 0 || earnedGems > 0 || shouldGivePack || droppedBook) {
       set((s: PlayerState) => ({
-        pendingUnlocks: [...s.pendingUnlocks, `Phần thưởng vượt ải ${stageId} (${newStars}★): ${earnedGold} Vàng, ${earnedGems} Kim cương`]
+        pendingUnlocks: [...s.pendingUnlocks, pendingMsg]
       }) as Partial<PlayerState>);
     }
 
-    return { coins: earnedGold, gems: earnedGems, pack: finalPack, cards: earnedCards };
+    return { coins: earnedGold, gems: earnedGems, pack: finalPack, cards: earnedCards, droppedBook };
   }
 });

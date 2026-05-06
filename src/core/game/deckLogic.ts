@@ -5,18 +5,33 @@ import { CARD_METADATA } from '../../data/cardMetadata';
 let _idCounter = 0;
 
 export function makeCard(value: string, type: CardType, rarity: Rarity, prefix: string): GameCard {
-  const meta = { ...(CARD_METADATA[value] || { name: 'Unknown', flavorText: '', abilityName: '', abilityDesc: '', activationCond: '' }) };
+  const meta = { ...(CARD_METADATA[value] || { name: 'Unknown', flavorText: '', activationCond: '' }) };
   
+  let abilityName = '';
+  let abilityDesc = '';
+  let activationCond = '';
+
   if (rarity === 'normal') {
-    meta.abilityName = '';
-    meta.abilityDesc = 'Thẻ thường: Không có nội tại.';
-    meta.activationCond = '';
-  } else if (rarity === 'rare') {
-    meta.abilityName = `${meta.abilityName} (10%)`;
-    meta.abilityDesc = `${meta.abilityDesc} (Hiệu quả: 10%)`;
-  } else if (rarity === 'super') {
-    meta.abilityName = `${meta.abilityName} (50%)`;
-    meta.abilityDesc = `${meta.abilityDesc} (Hiệu quả: 50%)`;
+    // Thẻ thường không có kỹ năng
+    abilityName = '';
+    abilityDesc = 'Thẻ thường: Không có nội tại.';
+    activationCond = '';
+  } else if (meta.abilities) {
+    // Hệ thống kế thừa: UR > SR > R
+    abilityName = meta.abilityName || '';
+    activationCond = meta.activationCond || '';
+    if (rarity === 'ultra') {
+      abilityDesc = meta.abilities.ultra || meta.abilities.super || meta.abilities.rare || '';
+    } else if (rarity === 'super') {
+      abilityDesc = meta.abilities.super || meta.abilities.rare || '';
+    } else { // rare
+      abilityDesc = meta.abilities.rare || '';
+    }
+  } else {
+    // Backwards-compat: dùng abilityDesc cũ nếu không có abilities
+    abilityName = meta.abilityName || '';
+    abilityDesc = meta.abilityDesc || '';
+    activationCond = meta.activationCond || '';
   }
 
   return { 
@@ -24,7 +39,11 @@ export function makeCard(value: string, type: CardType, rarity: Rarity, prefix: 
     value, 
     type, 
     rarity,
-    ...meta
+    name: meta.name,
+    flavorText: meta.flavorText,
+    abilityName,
+    abilityDesc,
+    activationCond,
   };
 }
 

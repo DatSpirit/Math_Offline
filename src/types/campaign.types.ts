@@ -22,6 +22,8 @@ export interface UserStageProgress {
   stars: number; // 0, 1, 2, 3
   isUnlocked: boolean;
   bestScore: number;
+  dailyAttempts: number; // Số lượt đã chơi trong ngày (chỉ dành cho Boss)
+  lastAttemptDate: string | null; // Ngày cuối cùng thực hiện lượt chơi
 }
 
 export interface CampaignState {

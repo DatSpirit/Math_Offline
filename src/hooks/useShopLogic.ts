@@ -5,10 +5,12 @@ import type { ShopItem, ShopPackReward } from '../types/shop.types';
 import { useSound } from '../hooks/useSound';
 import { generatePackCards } from '../core/shop/gachaService';
 import type { CollectionCard } from '../types/player.types';
+import { useUIStore } from '../store/uiStore';
 
 export const useShopLogic = () => {
   const { coins, gems, buyWithCurrency, buyPack } = usePlayerStore();
   const { playSound } = useSound();
+  const { showNotification } = useUIStore();
 
   const [isOpening, setIsOpening] = useState(false);
   const [openedCards, setOpenedCards] = useState<CollectionCard[]>([]);
@@ -16,6 +18,7 @@ export const useShopLogic = () => {
   const [selectedCashItem, setSelectedCashItem] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [filter, setFilter] = useState<'all' | 'gems' | 'packs' | 'coins'>('all');
+  const [rewardModal, setRewardModal] = useState<{ isOpen: boolean; rewards: { coins: number; gems: number } } | null>(null);
 
   const handlePurchase = (item: ShopItem) => {
     if (item.currency === 'cash') {
@@ -25,7 +28,7 @@ export const useShopLogic = () => {
 
     const { success, msg } = buyWithCurrency(item.id);
     if (!success) {
-      alert(msg);
+      showNotification(msg, 'error');
       return;
     }
 
@@ -53,7 +56,13 @@ export const useShopLogic = () => {
       }, 1500);
     } else {
       playSound('win');
-      alert(`Đã nhận được ${item.rewardValue} ${item.rewardType}!`);
+      setRewardModal({ 
+        isOpen: true, 
+        rewards: { 
+          coins: item.rewardType === 'coins' ? Number(item.rewardValue) : 0, 
+          gems: item.rewardType === 'gems' ? Number(item.rewardValue) : 0 
+        } 
+      });
     }
   };
 
@@ -74,6 +83,8 @@ export const useShopLogic = () => {
     showHistory, setShowHistory,
     filter, setFilter,
     handlePurchase,
-    filteredItems
+    filteredItems,
+    rewardModal,
+    setRewardModal
   };
 };

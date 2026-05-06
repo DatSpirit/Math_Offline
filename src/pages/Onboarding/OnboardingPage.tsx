@@ -45,7 +45,6 @@ const OnboardingPage: React.FC = () => {
               onChange={(e) => setName(e.target.value)}
               placeholder="Nhập tên từ 2-20 ký tự..."
               maxLength={20}
-              autoFocus
             />
           </div>
 

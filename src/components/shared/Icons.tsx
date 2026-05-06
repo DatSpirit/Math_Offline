@@ -162,6 +162,12 @@ export const ZapIcon: React.FC<IconProps> = ({ size = 20, className = '', style 
   </svg>
 );
 
+export const FlameIcon: React.FC<IconProps> = ({ size = 20, className = '', style }) => (
+  <svg width={size} height={size} className={className} style={style} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 2c0 0-2 4-2 6s1 3 3 4c-3 0-5-3-5-6 0 2.21 1.79 4 4 4 0-2-1.5-4-1.5-6 0 5 4 8 4 8s1-1 1-3c0-4-4-7-4-7z"/>
+  </svg>
+);
+
 export const RefreshIcon: React.FC<IconProps> = ({ size = 20, className = '', style }) => (
   <svg width={size} height={size} className={className} style={style} viewBox="0 0 24 24" fill="currentColor">
     <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
@@ -316,6 +322,12 @@ export const BookOpenIcon: React.FC<IconProps> = ({ size = 20, className = '', s
 export const AwardIcon: React.FC<IconProps> = ({ size = 20, className = '', style }) => (
   <svg width={size} height={size} className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+  </svg>
+);
+
+export const AlertTriangleIcon: React.FC<IconProps> = ({ size = 20, className = '', style }) => (
+  <svg width={size} height={size} className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
   </svg>
 );
 

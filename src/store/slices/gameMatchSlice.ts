@@ -3,8 +3,8 @@ import type { GameCard, GameMode, AIDifficulty, TurnResult } from '../../types/g
 import type { MatchRecord } from '../../types/history.types';
 import { TURN_INFO } from '../../types/game';
 import { buildDeck, smartDraw, makeCard, HAND_SIZE } from '../../core/game/deckLogic';
-import { getAIPlay, computeTurnResult, validatePlay } from '../../core/game/matchEngine';
-import type { AbilityContext } from '../../core/game/abilityEngine';
+import { getAIPlay, validatePlay, evaluatePlay } from '../../core/game/matchEngine';
+import { ScoringPipeline } from '../../engine/ScoringPipeline';
 import { usePlayerStore } from '../playerStore';
 import { useHistoryStore } from '../historyStore';
 import { useAuthStore } from '../authStore';
@@ -60,6 +60,11 @@ export const createGameMatchSlice = (
       player2Slots: new Array(6).fill(null),
       history: [],
       lastResult: null,
+      lastBattleEvents: [],
+      player1PoolPoints: 0,
+      player2PoolPoints: 0,
+      player1ActiveBonuses: 0,
+      player2ActiveBonuses: 0,
       timeLeft: isTutorial ? 999 : 60,
       hasUsedWildcard: false,
       hasUsedMulligan: false,
@@ -122,6 +127,13 @@ export const createGameMatchSlice = (
         if (c) withdrawnCards.push(c);
       }
 
+      // Return any unconsumed cards from the arena back to the hand
+      activeSlots.forEach(c => {
+        if (c !== null) {
+          hand.push(c);
+        }
+      });
+
       activeSlots = new Array(6).fill(null);
       withdrawnCards.forEach((c, i) => { activeSlots[i] = c; });
 
@@ -144,7 +156,8 @@ export const createGameMatchSlice = (
       if (state.activePlayer === 1) {
         const newUsedCards = [...state.usedCards];
         playedCards.forEach(c => {
-          if (c.id && !newUsedCards.includes(c.id)) newUsedCards.push(c.id);
+          const key = `${c.type}_${c.value}_${c.rarity}`;
+          if (c.id?.startsWith('p_') && !newUsedCards.includes(key)) newUsedCards.push(key);
         });
 
         set({
@@ -159,23 +172,46 @@ export const createGameMatchSlice = (
         const p1Cards = state.player1Slots.filter(Boolean) as GameCard[];
         const p2Cards = playedCards;
         
-        const context: AbilityContext = {
-          currentTurn: turn,
-          playerCards: p1Cards,
-          aiCards: p2Cards,
-          playerScore: state.player1Score,
-          aiScore: state.player2Score,
-          history: state.history
-        };
-
-        const result = computeTurnResult(turn, p1Cards, p2Cards, context, { 
-          playerTimeout: false, 
-          aiTimeout: isTimeout 
+        // --- NEW ENGINE INTEGRATION (Pass & Play) ---
+        const pipeline = new ScoringPipeline();
+        const engineResult = pipeline.calculate({
+          player1: { 
+            cards: p1Cards, 
+            poolPoints: state.player1PoolPoints, 
+            activeBonuses: state.player1ActiveBonuses 
+          },
+          player2: { 
+            cards: p2Cards, 
+            poolPoints: state.player2PoolPoints, 
+            activeBonuses: state.player2ActiveBonuses 
+          },
+          turn: turn
         });
+
+        const nextP1Pool = engineResult.events.find(e => e.type === 'POOL_TRANSFER' && e.targetPlayer === 'player1')?.valueTo as number || 0;
+        const nextP2Pool = engineResult.events.find(e => e.type === 'POOL_TRANSFER' && e.targetPlayer === 'player2')?.valueTo as number || 0;
+
+        const result: TurnResult = {
+          turn,
+          playerCards: p1Cards,
+          playerExpression: evaluatePlay(p1Cards, turn).expression,
+          playerValue: engineResult.player1Details.baseValue,
+          playerLogicScore: engineResult.player1Details.logicScore,
+          playerTacticalScore: engineResult.player1Details.bonusScore,
+          aiCards: p2Cards,
+          aiExpression: evaluatePlay(p2Cards, turn).expression,
+          aiValue: engineResult.player2Details.baseValue,
+          aiLogicScore: engineResult.player2Details.logicScore,
+          aiTacticalScore: engineResult.player2Details.bonusScore,
+          winner: engineResult.winner === 'player1' ? 'player' : engineResult.winner === 'player2' ? 'ai' : 'tie',
+          playerPointsEarned: engineResult.player1Score,
+          aiPointsEarned: engineResult.player2Score,
+          events: engineResult.events,
+          attacker: engineResult.winner === 'player1' ? 'player' : engineResult.winner === 'player2' ? 'ai' : null
+        };
         
         const drawCount = turn < 5 ? turn : turn + 1;
 
-        // Use the updated 'hand' variable for Player 2
         const [newP1Hand, newP1Res] = (turn < 6) 
             ? smartDraw(state.player1Hand.filter(c => !p1Cards.some(p => p.id === c.id)), state.player1Reserve, drawCount, turn) 
             : [state.player1Hand.filter(c => !p1Cards.some(p => p.id === c.id)), state.player1Reserve];
@@ -184,13 +220,15 @@ export const createGameMatchSlice = (
             ? smartDraw(hand.filter(c => !p2Cards.some(p => p.id === c.id)), state.player2Reserve, drawCount, turn)
             : [hand.filter(c => !p2Cards.some(p => p.id === c.id)), state.player2Reserve];
 
-        const newPlayer1Score = state.player1Score + result.playerPointsEarned;
-        const newPlayer2Score = state.player2Score + result.aiPointsEarned;
-
         const newUsedCards = [...state.usedCards];
         p2Cards.forEach(c => {
-          if (c.id && !newUsedCards.includes(c.id)) newUsedCards.push(c.id);
+          const key = `${c.type}_${c.value}_${c.rarity}`;
+          // In pass_play, both players share the collection, so we track both
+          if (c.id?.startsWith('p_') && !newUsedCards.includes(key)) newUsedCards.push(key);
         });
+
+        const newP1Score = state.player1Score + engineResult.player1Score;
+        const newP2Score = state.player2Score + engineResult.player2Score;
 
         set({
           phase: 'round_result',
@@ -198,10 +236,15 @@ export const createGameMatchSlice = (
           player1Reserve: newP1Res,
           player2Hand: newP2Hand,
           player2Reserve: newP2Res,
-          player1Score: newPlayer1Score,
-          player2Score: newPlayer2Score,
+          player1Score: newP1Score,
+          player2Score: newP2Score,
           player1Slots: new Array(6).fill(null),
           player2Slots: new Array(6).fill(null),
+          player1PoolPoints: nextP1Pool,
+          player2PoolPoints: nextP2Pool,
+          player1ActiveBonuses: engineResult.player1NextBonus * 0.5, // Giảm dần theo thời gian
+          player2ActiveBonuses: engineResult.player2NextBonus * 0.5,
+          lastBattleEvents: engineResult.events,
           history: [...state.history, result],
           lastResult: result,
           activePlayer: 1,
@@ -209,10 +252,10 @@ export const createGameMatchSlice = (
         });
 
         if (turn === 6) {
-          const finalWinner = newPlayer1Score > newPlayer2Score ? 'player' : newPlayer1Score < newPlayer2Score ? 'ai' : 'tie';
+          const finalWinner = newP1Score > newP2Score ? 'player' : newP1Score < newP2Score ? 'ai' : 'tie';
           const rewards = usePlayerStore.getState().processMatchResult(finalWinner, newUsedCards);
           set({ lastMatchRewards: rewards });
-          useHistoryStore.getState().addMatch(createMatchRecord(state, newPlayer1Score, newPlayer2Score, finalWinner, [...state.history, result]));
+          useHistoryStore.getState().addMatch(createMatchRecord(state, newP1Score, newP2Score, finalWinner, [...state.history, result]));
         }
       }
     } else {
@@ -232,39 +275,136 @@ export const createGameMatchSlice = (
         ? state.player2Hand.filter(c => c.type === 'number').sort((a,b) => Number(a.value) - Number(b.value)).slice(0, slotsCount)
         : getAIPlay(state.player2Hand, turn, aiDiff, targetScore);
 
-      const context: AbilityContext = {
-        currentTurn: turn,
-        playerCards: playedCards,
-        aiCards: aiPlay,
-        playerScore: state.player1Score,
-        aiScore: state.player2Score,
-        history: state.history
-      };
-
-      const result = computeTurnResult(turn, playedCards, aiPlay, context, { playerTimeout: !!isTimeout });
-      
-      const drawCount = turn < 5 ? turn : turn + 1;
-
-      // Use the updated 'hand' variable for Player 1
-      const [newP1Hand, newP1Res] = (turn < 6) 
-          ? smartDraw(hand.filter(c => !playedCards.some(p => p.id === c.id)), state.player1Reserve, drawCount, turn) 
-          : [hand.filter(c => !playedCards.some(p => p.id === c.id)), state.player1Reserve];
-      
-      const [newP2Hand, newP2Res] = (turn < 6)
-          ? smartDraw(state.player2Hand.filter(c => !aiPlay.some(a => a.id === c.id)), state.player2Reserve, drawCount, turn)
-          : [state.player2Hand.filter(c => !aiPlay.some(a => a.id === c.id)), state.player2Reserve];
-
-      const newPlayer1Score = state.player1Score + result.playerPointsEarned;
-      const newPlayer2Score = state.player2Score + result.aiPointsEarned;
-
-      // Update usedCards tracking
-      const newUsedCards = [...state.usedCards];
-      playedCards.forEach(c => {
-         if (c.id && !newUsedCards.includes(c.id)) newUsedCards.push(c.id);
+      // --- NEW ENGINE INTEGRATION (VS AI / Campaign) ---
+      const pipeline = new ScoringPipeline();
+      const engineResult = pipeline.calculate({
+        player1: { 
+          cards: playedCards, 
+          poolPoints: state.player1PoolPoints, 
+          activeBonuses: state.player1ActiveBonuses 
+        },
+        player2: { 
+          cards: aiPlay, 
+          poolPoints: state.player2PoolPoints, 
+          activeBonuses: state.player2ActiveBonuses 
+        },
+        turn: turn
       });
+
+      const result: TurnResult = {
+        turn,
+        playerCards: playedCards,
+        playerExpression: evaluatePlay(playedCards, turn).expression,
+        playerValue: engineResult.player1Details.baseValue,
+        playerLogicScore: engineResult.player1Details.logicScore,
+        playerTacticalScore: engineResult.player1Details.bonusScore,
+        aiCards: aiPlay,
+        aiExpression: evaluatePlay(aiPlay, turn).expression,
+        aiValue: engineResult.player2Details.baseValue,
+        aiLogicScore: engineResult.player2Details.logicScore,
+        aiTacticalScore: engineResult.player2Details.bonusScore,
+        winner: engineResult.winner === 'player1' ? 'player' : engineResult.winner === 'player2' ? 'ai' : 'tie',
+        playerPointsEarned: engineResult.player1Score,
+        aiPointsEarned: engineResult.player2Score,
+        events: engineResult.events,
+        attacker: engineResult.winner === 'player1' ? 'player' : engineResult.winner === 'player2' ? 'ai' : null
+      };
 
       set({
         phase: 'round_result',
+        player1Slots: finalSlots,
+        player2Slots: aiPlay,
+        player1ActiveBonuses: engineResult.player1NextBonus * 0.5,
+        player2ActiveBonuses: engineResult.player2NextBonus * 0.5,
+        lastBattleEvents: engineResult.events,
+        lastResult: result,
+        tutorialStep: state.isTutorial ? state.tutorialStep + 1 : 0
+      });
+    }
+  },
+
+  setTutorialStep: (step: number) => set({ tutorialStep: step }),
+
+  nextTurn: () => {
+    const state = get();
+    if (state.phase !== 'round_result' || !state.lastResult) return;
+
+    const result = state.lastResult;
+    const turn = state.currentTurn;
+    const p1Cards = state.player1Slots.filter(Boolean) as GameCard[];
+    const p2Cards = state.player2Slots.filter(Boolean) as GameCard[];
+
+    const newPlayer1Score = state.player1Score + result.playerPointsEarned;
+    const newPlayer2Score = state.player2Score + result.aiPointsEarned;
+
+    const drawCount = turn < 5 ? turn : turn + 1;
+    const [newP1Hand, newP1Res] = (turn < 6) 
+        ? smartDraw(state.player1Hand.filter(c => !p1Cards.some(p => p.id === c.id)), state.player1Reserve, drawCount, turn) 
+        : [state.player1Hand.filter(c => !p1Cards.some(p => p.id === c.id)), state.player1Reserve];
+    
+    const [newP2Hand, newP2Res] = (turn < 6)
+        ? smartDraw(state.player2Hand.filter(c => !p2Cards.some(a => a.id === c.id)), state.player2Reserve, drawCount, turn)
+        : [state.player2Hand.filter(c => !p2Cards.some(a => a.id === c.id)), state.player2Reserve];
+
+    const newUsedCards = [...state.usedCards];
+    [...p1Cards, ...p2Cards].forEach(c => {
+       const key = `${c.type}_${c.value}_${c.rarity}`;
+       if (c.id?.startsWith('p_') && !newUsedCards.includes(key)) newUsedCards.push(key);
+    });
+
+    const nextP1Pool = result.events.find(e => e.type === 'POOL_TRANSFER' && e.targetPlayer === 'player1' && e.sourceCardId)?.valueTo as number || 0;
+    const nextP2Pool = result.events.find(e => e.type === 'POOL_TRANSFER' && e.targetPlayer === 'player2' && e.sourceCardId)?.valueTo as number || 0;
+
+    if (turn >= 6) {
+      const finalWinner = newPlayer1Score > newPlayer2Score ? 'player' : newPlayer1Score < newPlayer2Score ? 'ai' : 'tie';
+      
+      if (state.gameMode === 'campaign' && state.currentStageId) {
+        const diff = newPlayer1Score - newPlayer2Score;
+        const stars = finalWinner === 'player' ? (diff >= 1000 ? 3 : diff >= 500 ? 2 : 1) : 0;
+        const stage = state.stages.find(s => s.id === state.currentStageId);
+        
+        // Lấy progress từ playerStore để đảm bảo tính nhất quán
+        const playerStore = usePlayerStore.getState();
+        const currentProgress = playerStore.progress[state.currentStageId] || { stars: 0 };
+        
+        if (stage) {
+          const res = playerStore.processCampaignResult(
+            state.currentStageId, 
+            stars, 
+            currentProgress.stars, 
+            stage.rewards.gold, 
+            stage.rewards.gems, 
+            stage.rewards.packType, 
+            newUsedCards
+          );
+          
+          // Cập nhật tiến độ vào playerStore (nơi có Persist)
+          playerStore.updateProgress(state.currentStageId, Math.max(stars, currentProgress.stars), newPlayer1Score);
+          
+          set({ lastMatchRewards: { coins: res.coins, gems: res.gems, xp: 100, elo: 0, streak: 0, stars, pack: res.pack, cards: res.cards } });
+        }
+      } else {
+        set({ lastMatchRewards: usePlayerStore.getState().processMatchResult(finalWinner, newUsedCards) });
+      }
+
+      if (state.isTutorial) {
+        usePlayerStore.getState().completeTutorial();
+        usePlayerStore.getState().addCoins(500);
+      }
+
+      set({
+        phase: 'game_over',
+        player1Score: newPlayer1Score,
+        player2Score: newPlayer2Score,
+        history: [...state.history, result],
+        usedCards: newUsedCards,
+        isProcessing: false
+      });
+    } else {
+      set({
+        phase: 'player1_placing',
+        currentTurn: turn + 1,
+        activePlayer: 1,
         player1Hand: newP1Hand,
         player1Reserve: newP1Res,
         player2Hand: newP2Hand,
@@ -273,110 +413,25 @@ export const createGameMatchSlice = (
         player2Score: newPlayer2Score,
         player1Slots: new Array(6).fill(null),
         player2Slots: new Array(6).fill(null),
+        player1PoolPoints: nextP1Pool,
+        player2PoolPoints: nextP2Pool,
         history: [...state.history, result],
-        lastResult: result,
         usedCards: newUsedCards,
-        tutorialStep: state.isTutorial ? state.tutorialStep + 1 : 0
+        timeLeft: state.isTutorial ? 999 : 60,
+        isScreenHidden: state.gameMode === 'pass_play',
+        hasUsedWildcard: false,
+        hasUsedMulligan: false,
+        skillMode: 'none',
+        pendingWildcard: null,
+        mulliganSelection: [],
+        isProcessing: false
       });
-
-      if (turn === 6) {
-        const finalWinner = newPlayer1Score > newPlayer2Score ? 'player' : newPlayer1Score < newPlayer2Score ? 'ai' : 'tie';
-        
-        if (state.gameMode === 'campaign') {
-          // New Star Calculation
-          const diff = newPlayer1Score - newPlayer2Score;
-          let stars = 0;
-          if (finalWinner === 'player') {
-            if (diff >= 1000) stars = 3;
-            else if (diff >= 500) stars = 2;
-            else stars = 1;
-          }
-
-          if (stars > 0 && state.currentStageId) {
-            const stage = state.stages.find(s => s.id === state.currentStageId);
-            const progress = state.progress[state.currentStageId] || { stars: 0 };
-            const previousStars = progress.stars;
-
-            if (stage) {
-              const res = usePlayerStore.getState().processCampaignResult(
-                state.currentStageId, 
-                stars, 
-                previousStars,
-                stage.rewards.gold, 
-                stage.rewards.gems, 
-                stage.rewards.packType,
-                newUsedCards // using the updated list
-              );
-
-              state.updateProgress(state.currentStageId, stars, newPlayer1Score);
-              
-              set({
-                lastMatchRewards: {
-                  coins: res.coins,
-                  gems: res.gems,
-                  xp: 100,
-                  elo: 0,
-                  streak: 0,
-                  stars: stars,
-                  pack: res.pack,
-                  cards: res.cards
-                }
-              });
-            }
-          } else {
-             set({
-                lastMatchRewards: {
-                  coins: 0,
-                  gems: 0,
-                  xp: 10,
-                  elo: 0,
-                  streak: 0,
-                  stars: 0
-                }
-              });
-          }
-        } else {
-          const rewards = usePlayerStore.getState().processMatchResult(finalWinner, newUsedCards);
-          set({ lastMatchRewards: rewards });
-        }
-        
-        if (state.isTutorial) {
-            usePlayerStore.getState().completeTutorial();
-            usePlayerStore.getState().addCoins(500);
-            usePlayerStore.getState().addGems(10);
-        }
-
-        useHistoryStore.getState().addMatch(createMatchRecord(state, newPlayer1Score, newPlayer2Score, finalWinner, [...state.history, result]));
-      }
     }
-  },
-
-  setTutorialStep: (step: number) => set({ tutorialStep: step }),
-
-  nextTurn: () => {
-    const state = get();
-    if (state.phase !== 'round_result') return; 
-    
-    if (state.currentTurn >= 6) {
-      set({ phase: 'game_over' });
-      return;
-    }
-    set({
-      phase: 'player1_placing',
-      currentTurn: state.currentTurn + 1,
-      player1Slots: new Array(6).fill(null),
-      player2Slots: new Array(6).fill(null),
-      timeLeft: state.isTutorial ? 999 : 60,
-      skillMode: 'none',
-      pendingWildcard: null,
-      mulliganSelection: [],
-      activePlayer: 1,
-      isProcessing: false,
-    });
   },
 
   playAgain: () => {
     const state = get();
+    set({ isProcessing: false });
     get().startGame(state.gameMode, state.difficulty, state.isTutorial);
   },
 

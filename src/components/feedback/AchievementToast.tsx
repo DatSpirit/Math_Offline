@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { usePlayerStore } from '../../store/playerStore';
 import { ACHIEVEMENTS_DATA } from '../../data/achievementData';
 import type { Achievement } from '../../types/player.types';
+import { CoinIcon } from '../shared/Icons';
 
 const RARITY_STYLE: Record<string, { border: string; glow: string; badge: string }> = {
   bronze:  { border: '#cd7f32', glow: 'rgba(205,127,50,0.3)',  badge: '🥉' },
@@ -107,8 +108,9 @@ const AchievementToast: React.FC = () => {
           </p>
           <p className="font-black text-sm text-primary italic leading-tight truncate">{current.title}</p>
           <p className="text-[11px] text-primary/40 font-medium mt-0.5 leading-tight line-clamp-2">{current.description}</p>
-          <p className="text-[10px] font-black mt-1.5" style={{ color: '#d97706' }}>
-            🪙 +{(current.reward || 0).toLocaleString()} Vàng
+          <p className="text-[10px] font-black mt-1.5 flex items-center gap-1" style={{ color: '#d97706' }}>
+            <CoinIcon size={12} className="text-amber-600" />
+            +{(current.reward || 0).toLocaleString()} Vàng
           </p>
         </div>
 

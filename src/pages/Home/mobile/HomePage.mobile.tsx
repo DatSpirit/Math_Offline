@@ -22,10 +22,10 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
   const [selectedDifficulty, setSelectedDifficulty] = React.useState<'easy' | 'medium' | 'hard'>('medium');
 
   return (
-    <div className="home-premium-container pb-32">
-      <main className="pt-4 px-4 space-y-4">
+    <div className="home-premium-container flex-1 flex flex-col pb-24 overflow-y-auto custom-scrollbar">
+      <main className="flex-1 flex flex-col px-4 home-mobile-main pt-4">
         {/* Header Section */}
-        <section className="text-center space-y-2">
+        <section className="text-center space-y-2 home-header">
           {!hasCompletedTutorial && (
             <motion.button
               whileTap={{ scale: 0.95 }}
@@ -40,11 +40,11 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
         </section>
 
         {/* Stacked Layout */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col home-mode-stack">
           
           {/* Main Mode: Đấu với AI */}
           <motion.div 
-            className="glass-panel rounded-4xl p-5 shadow-xl relative overflow-hidden flex flex-col items-center text-center border-2 border-secondary/50"
+            className="glass-panel rounded-4xl p-5 shadow-xl relative overflow-hidden flex flex-col items-center text-center border-4 border-black home-main-card"
             whileTap={{ scale: 0.98 }}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -61,7 +61,7 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
             <p className="text-xs text-on-surface-variant mb-6 px-4 font-medium">Rèn luyện tư duy cùng đối thủ máy thông minh</p>
             
             {/* Difficulty Selector */}
-            <div className="flex justify-center gap-2 mb-6 w-full">
+            <div className="flex justify-center gap-2 mb-6 w-full difficulty-selector">
               {(['easy', 'medium', 'hard'] as const).map((diff) => (
                 <button 
                   key={diff}
@@ -88,7 +88,7 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
 
           {/* Campaign Mode */}
           <motion.div 
-            className="glass-panel rounded-4xl p-4 shadow-lg flex gap-4 items-center border-2 border-tertiary/50"
+            className="glass-panel rounded-4xl p-4 shadow-lg flex gap-4 items-center border-4 border-black compact-mode-card"
             whileTap={{ scale: 0.98 }}
             onClick={() => navigate('/campaign')}
           >
@@ -108,7 +108,7 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
 
           {/* Pass & Play */}
           <motion.div 
-            className="glass-panel rounded-4xl p-4 shadow-lg flex gap-4 items-center border-2 border-primary/50"
+            className="glass-panel rounded-4xl p-4 shadow-lg flex gap-4 items-center border-4 border-black compact-mode-card"
             whileTap={{ scale: 0.98 }}
             onClick={onStartPassPlay}
           >
@@ -128,7 +128,7 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
 
           {/* Daily Challenge */}
           <motion.div 
-            className="relative glass-panel rounded-4xl p-4 shadow-lg overflow-hidden border-2 border-amber-500/40"
+            className="relative glass-panel rounded-4xl p-4 shadow-lg overflow-hidden border-4 border-black compact-mode-card"
             whileTap={{ scale: 0.98 }}
             onClick={() => onStartAIBattle('hard')}
           >

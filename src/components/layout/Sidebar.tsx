@@ -33,7 +33,7 @@ const Sidebar: React.FC = () => {
   const [isProfileOpen, setIsProfileOpen] = React.useState(false);
   const [isAchievementsOpen, setIsAchievementsOpen] = React.useState(false);
   const { phase } = useGameStore();
-  const { level, coins = 0, activeQuests = [], isLiteMode, isMuted, toggleLiteMode, toggleMute, achievements } = usePlayerStore();
+  const { level, coins = 0, activeQuests = [], performanceMode, isMuted, setPerformanceMode, toggleMute, achievements } = usePlayerStore();
   const { user } = useAuthStore();
   const { playSound } = useSound();
 
@@ -185,16 +185,20 @@ const Sidebar: React.FC = () => {
           <div className="flex gap-1.5">
             <motion.button
               whileTap={{ scale: 0.94 }}
-              onClick={() => { playSound('click'); toggleLiteMode(); }}
+              onClick={() => { 
+                playSound('click'); 
+                const nextMode = performanceMode === 'ECO' ? 'BALANCED' : performanceMode === 'BALANCED' ? 'ULTRA' : 'ECO';
+                setPerformanceMode(nextMode);
+              }}
               className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border-none cursor-pointer transition-all"
               style={{
-                background: isLiteMode ? 'var(--color-primary)' : 'var(--color-primary-10)',
-                color: isLiteMode ? '#fff' : 'var(--color-primary)',
+                background: performanceMode === 'ECO' ? '#d97706' : performanceMode === 'BALANCED' ? 'var(--color-primary)' : 'var(--color-primary-10)',
+                color: performanceMode === 'ULTRA' ? 'var(--color-primary)' : '#fff',
               }}
-              title="Giảm hiệu ứng đồ họa"
+              title="Thay đổi chất lượng đồ họa"
             >
               <ZapIcon size={11} />
-              LITE
+              {performanceMode === 'ECO' ? 'ECO' : performanceMode === 'BALANCED' ? 'BALANCED' : 'ULTRA'}
             </motion.button>
 
             <motion.button

@@ -1,5 +1,6 @@
 import type { GameCard, GamePhase, TurnResult, GameMode, AIDifficulty, Rarity, CardType } from '../../types/game';
 import type { CampaignState } from '../../types/campaign.types';
+import type { BattleEvent } from '../../engine/types';
 
 export interface CampaignActions {
   unlockStage: (stageId: number) => void;
@@ -43,6 +44,13 @@ export interface GameBaseState {
     cards?: { value: string; type: CardType; rarity: Rarity; id?: string; stars?: number; level?: number }[];
   } | null;
   usedCards: string[];
+  
+  // Battle Engine v2.5 fields
+  lastBattleEvents: BattleEvent[];
+  player1PoolPoints: number;
+  player2PoolPoints: number;
+  player1ActiveBonuses: number; // Stacking % from card 8
+  player2ActiveBonuses: number;
   
   // Processing and Interaction guards
   isProcessing: boolean;

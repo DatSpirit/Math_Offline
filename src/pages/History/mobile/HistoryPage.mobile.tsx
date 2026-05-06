@@ -19,7 +19,17 @@ const MobileHistory: React.FC = () => {
   const hasHydrated = usePlayerStore(s => s.hasHydrated);
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'high_score' | 'low_score'>('newest');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
+  const [itemsPerPage] = useState(() => {
+    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+    if (h > 850) return 10;
+    if (h < 700) return 6;
+    return 8;
+  });
+  const itemsPerPageRef = React.useRef(itemsPerPage);
+
+  React.useEffect(() => {
+    itemsPerPageRef.current = itemsPerPage;
+  }, [itemsPerPage]);
 
   if (!hasHydrated) return <LoadingScreen message="Đang nạp lịch sử đấu..." />;
 
@@ -88,7 +98,7 @@ const MobileHistory: React.FC = () => {
       </header>
 
       {/* History List Container */}
-      <div className="flex-1 overflow-y-auto px-4 py-6 custom-scrollbar history-list-scroll space-y-4 pb-24">
+      <div className="flex-1 overflow-y-auto px-4 py-6 custom-scrollbar history-list-scroll flex flex-col pb-24">
          {matches.length === 0 ? (
             <div className="p-20 text-center flex flex-col items-center opacity-20 mt-10">
                <ActivityIcon size={64} />

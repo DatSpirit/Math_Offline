@@ -43,16 +43,48 @@ export const createShopSlice = (
   },
 
   /**
+   * Kiểm tra và reset giới hạn mua hàng ngày nếu đã qua ngày mới.
+   */
+  checkShopReset: () => {
+    const state = get();
+    const today = new Date().toISOString().split('T')[0];
+    const lastReset = state.lastShopReset?.split('T')[0];
+
+    if (today !== lastReset) {
+      set({ 
+        shopDailyLimits: {}, 
+        lastShopReset: new Date().toISOString() 
+      } as Partial<PlayerState>);
+    }
+  },
+
+  /**
    * Xác nhận thanh toán thành công và trao thưởng cho người chơi.
    * @param txId ID giao dịch cần hoàn tất
    */
   completePayment: (txId: string) => {
     const state = get();
+    state.checkShopReset(); // Đảm bảo reset giới hạn trước khi kiểm tra
+
     const tx = state.transactions?.find((t: Transaction) => t.id === txId);
     if (!tx || tx.status !== 'pending') return;
 
     const product = SHOP_PRODUCTS.find((p: ShopItem) => p.id === tx.itemId);
     if (!product) return;
+
+    // Kiểm tra giới hạn hàng ngày
+    if (product.dailyLimit) {
+      const currentCount = state.shopDailyLimits[product.id] || 0;
+      if (currentCount >= product.dailyLimit) {
+        // Giao dịch đã thanh toán nhưng vượt hạn mức? 
+        // Trong thực tế cần xử lý hoàn tiền hoặc cộng bù sau.
+        // Ở đây giả lập thông báo lỗi.
+        return;
+      }
+      set((s: PlayerState) => ({
+        shopDailyLimits: { ...s.shopDailyLimits, [product.id]: currentCount + 1 }
+      }) as Partial<PlayerState>);
+    }
 
     // Trao thưởng dựa trên loại sản phẩm (Kim cương hoặc Vàng)
     if (product.rewardType === 'gems') {
@@ -74,8 +106,18 @@ export const createShopSlice = (
    */
   buyWithCurrency: (itemId: string) => {
     const state = get();
+    state.checkShopReset();
+
     const product = SHOP_PRODUCTS.find((p: ShopItem) => p.id === itemId);
     if (!product) return { success: false, msg: 'Sản phẩm không tồn tại' };
+
+    // Kiểm tra giới hạn hàng ngày
+    if (product.dailyLimit) {
+      const currentCount = state.shopDailyLimits[product.id] || 0;
+      if (currentCount >= product.dailyLimit) {
+        return { success: false, msg: `Đã đạt giới hạn mua hôm nay (${product.dailyLimit}/${product.dailyLimit})` };
+      }
+    }
 
     // Kiểm tra số dư tài khoản
     if (product.currency === 'coins') {
@@ -84,6 +126,14 @@ export const createShopSlice = (
     } else if (product.currency === 'gems') {
       if (state.gems < product.price) return { success: false, msg: 'Không đủ Kim Cương' };
       set((s: PlayerState) => ({ gems: s.gems - product.price }) as Partial<PlayerState>);
+    }
+
+    // Xử lý giới hạn mua sau khi trừ tiền
+    if (product.dailyLimit) {
+      const currentCount = state.shopDailyLimits[product.id] || 0;
+      set((s: PlayerState) => ({
+        shopDailyLimits: { ...s.shopDailyLimits, [product.id]: currentCount + 1 }
+      }) as Partial<PlayerState>);
     }
 
     // Xử lý phần thưởng nhận được

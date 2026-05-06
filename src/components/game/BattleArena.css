@@ -207,10 +207,86 @@
    RESPONSIVE
    ══════════════════════════════════════════ */
 @media (max-width: 600px) {
-  .battle-arena { padding: 1.25rem; gap: 1.25rem; border-radius: var(--radius-xl); }
-  .arena-slot   { width: 62px; height: 88px; border-radius: var(--radius-md); }
-  .arena-card-val { font-size: 1.55rem; }
-  .slots-container { gap: 8px; }
-  .live-preview { padding: 10px 22px; }
-  .live-val { font-size: 1.35rem; }
+  /* Tối ưu không gian Arena trên di động: Giảm padding và gap để gọn hơn */
+  .battle-arena { 
+    padding: 0.5rem 0.75rem 0.25rem 0.75rem !important; /* Giảm mạnh padding dưới (bottom: 0.25rem) */
+    gap: 0.25rem !important; /* Thu hẹp khoảng cách giữa các hàng */
+    border-radius: var(--radius-xl); 
+  }
+  
+  .slots-container { 
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    width: 100% !important;
+    justify-content: center !important;
+    overflow: visible;
+  }
+
+  .arena-slot { 
+    flex: 1;
+    min-width: 0;
+    max-width: 65px;
+    height: 90px; 
+    border-radius: var(--radius-sm); 
+    background: rgba(255, 255, 255, 0.03);
+    border: 1.5px dashed rgba(139, 80, 0, 0.15);
+  }
+  .arena-card-val { font-size: 1.2rem; }
+  
+  /* New Split Score Design */
+  .arena-score-box {
+    padding: 2px 12px;
+    background: white;
+    border: 1px solid rgba(139, 80, 0, 0.1);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 4px 12px rgba(139, 80, 0, 0.05);
+  }
+  .arena-divider {
+    margin: 4px 0;
+  }
+}
+
+/* 📱 TỐI ƯU HÓA CHIỀU CAO CHO ARENA (HEIGHT RESPONSIVE) */
+
+@media (max-height: 750px) {
+  /* Giảm padding và gap để arena chiếm ít chỗ hơn */
+  .battle-arena { padding: 0.5rem 0.75rem 0.25rem 0.75rem !important; gap: 0.25rem !important; }
+  .slots-container { gap: 4px !important; }
+}
+
+@media (max-height: 680px) {
+  /* Thu nhỏ chiều cao các ô đặt bài */
+  .arena-slot { height: 80px !important; }
+  .arena-divider { height: 1px !important; margin: 2px 0 !important; }
+  .hud-glass { border-radius: 24px !important; }
+}
+
+@media (max-height: 600px) {
+  /* Ép kích thước ô tối đa để đảm bảo không bị đẩy tay bài */
+  .arena-slot { height: 70px !important; max-width: 55px !important; }
+  .slot-placeholder { font-size: 1rem !important; }
+  .arena-score-box { transform: scale(0.85); margin: -4px 0 !important; }
+}
+
+@media (max-height: 540px) {
+  .arena-slot { height: 60px !important; max-width: 45px !important; }
+  .arena-divider { transform: scale(0.7); margin: -8px 0 !important; }
+  .battle-arena { padding: 0.25rem 0.5rem !important; }
+  .hud-glass { padding: 0.25rem !important; }
+}
+
+/* 
+  🔧 HƯỚNG DẪN CHỈNH SỬA VÙNG ĐÁY BÀN ĐẤU (MOBILE):
+  Chỉnh sửa tại đây để thay đổi độ gọn của phần dưới cùng của Arena.
+*/
+@media (max-width: 600px) {
+  .battle-arena {
+    padding-bottom: 0.15rem !important; /* Đây là nơi chỉnh độ gọn của đáy bàn đấu */
+    gap: 0.15rem !important; /* Thu hẹp khoảng cách giữa các hàng */
+  }
 }

@@ -4,6 +4,7 @@ import { usePlayerStore } from '../store/playerStore';
 export const useQuestsLogic = () => {
   const { activeQuests, claimQuestReward, lastQuestReset } = usePlayerStore();
   const [timeLeft, setTimeLeft] = useState('');
+  const [rewardModal, setRewardModal] = useState<{ isOpen: boolean; rewards: { coins: number; gems: number } } | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -25,16 +26,18 @@ export const useQuestsLogic = () => {
     return () => clearInterval(timer);
   }, [lastQuestReset]);
 
-  const handleClaim = (id: string, title: string) => {
+  const handleClaim = (id: string) => {
     const result = claimQuestReward(id);
     if (result.success) {
-      alert(`🎉 Chúc mừng! Bạn đã nhận ${result.reward.toLocaleString()} vàng từ nhiệm vụ "${title}".`);
+      setRewardModal({ isOpen: true, rewards: { coins: result.reward, gems: 0 } });
     }
   };
 
   return {
     quests: activeQuests,
     timeLeft,
-    handleClaim
+    handleClaim,
+    rewardModal,
+    setRewardModal
   };
 };

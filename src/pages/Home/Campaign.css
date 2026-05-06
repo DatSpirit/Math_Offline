@@ -7,14 +7,15 @@
 }
 
 .hologram-table {
-  background: rgba(255, 255, 255, 0.03);
+  background: radial-gradient(circle at center, rgba(139, 80, 0, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
   backdrop-filter: blur(40px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 
-    0 25px 50px -12px rgba(0, 0, 0, 0.5),
-    inset 0 0 100px rgba(139, 80, 0, 0.05);
+    0 40px 100px -20px rgba(0, 0, 0, 0.4),
+    inset 0 0 80px rgba(139, 80, 0, 0.05);
   position: relative;
   overflow: hidden;
+  border-radius: 48px;
 }
 
 .hologram-table::before {
@@ -29,58 +30,39 @@
 }
 
 .map-path-glow {
-  filter: drop-shadow(0 0 12px rgba(139, 80, 0, 0.6));
-  stroke-dasharray: 12;
-  animation: path-flow 15s linear infinite;
-  stroke-opacity: 0.8;
-  stroke-width: 2px;
+  filter: drop-shadow(0 0 10px rgba(139, 80, 0, 0.3));
+  stroke-dasharray: 12, 24;
+  animation: path-flow 180s linear infinite; /* Cinematic very slow flow */
+  stroke-opacity: 0.9;
+  stroke-width: 4px;
+  stroke-linecap: round;
 }
 
 @keyframes path-flow {
-  from { stroke-dashoffset: 100; }
+  from { stroke-dashoffset: 200; }
   to { stroke-dashoffset: 0; }
 }
 
 .stage-node {
   position: relative;
-  width: 80px;
-  height: 80px;
+  width: 96px; 
+  height: 96px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #f9f9f9 100%);
   border: 4px solid white;
-  border-radius: 28px;
+  border-radius: 24px;
   box-shadow: 
-    0 10px 25px rgba(0, 0, 0, 0.1),
-    inset 0 2px 5px rgba(255, 255, 255, 1);
+    0 15px 35px rgba(0, 0, 0, 0.1),
+    inset 0 2px 8px rgba(255, 255, 255, 1);
   cursor: pointer;
   transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  overflow: hidden;
+  /* Remove overflow: hidden to prevent clipping stars */
 }
 
 .stage-node::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: linear-gradient(
-    45deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.2) 45%,
-    rgba(255, 255, 255, 0.5) 50%,
-    rgba(255, 255, 255, 0.2) 55%,
-    transparent 100%
-  );
-  transform: rotate(45deg);
-  animation: stage-shine 4s infinite;
-}
-
-@keyframes stage-shine {
-  0% { transform: translateX(-100%) rotate(45deg); }
-  100% { transform: translateX(100%) rotate(45deg); }
+  content: none; /* Removed shine animation to reduce flicker */
 }
 
 .stage-node.active {
@@ -155,12 +137,20 @@
   height: 100%;
   background: linear-gradient(
     to bottom,
-    transparent 50%,
-    rgba(139, 80, 0, 0.02) 50%
+    transparent 0%,
+    rgba(139, 80, 0, 0.05) 50%,
+    transparent 100%
   );
-  background-size: 100% 4px;
+  background-size: 100% 200px;
+  animation: scanline-move 8s linear infinite;
   pointer-events: none;
   z-index: 5;
+  opacity: 0.4;
+}
+
+@keyframes scanline-move {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(100%); }
 }
 
 .progress-orb {

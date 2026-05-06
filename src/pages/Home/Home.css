@@ -13,10 +13,13 @@
 /* Glassmorphism Panels */
 .glass-panel {
   background: rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(32px);
-  -webkit-backdrop-filter: blur(32px);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 8px 32px 0 rgba(139, 80, 0, 0.1);
+  /* Force hardware acceleration to prevent flickering */
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform, box-shadow;
 }
 
 .dark .glass-panel {
@@ -110,4 +113,110 @@
 
 .animate-float {
   animation: float-slow 6s ease-in-out infinite;
+}
+
+/* 📱 HEIGHT RESPONSIVE SCENARIOS */
+
+/* 1. Tall Screens (iPhone Pro Max, Pixel 7 Pro, etc.) */
+@media (min-height: 850px) {
+  .home-mobile-main {
+    gap: 3vh !important;
+    padding-top: 5vh !important;
+  }
+  .home-mode-stack {
+    gap: 2.5vh !important;
+  }
+  .home-main-card {
+    padding: 2rem !important;
+  }
+}
+
+/* 2. Short Screens (iPhone SE, Small Androids) */
+@media (max-height: 740px) {
+  .home-mobile-main {
+    padding-top: 1vh !important;
+    gap: 0.5vh !important;
+  }
+  .home-header {
+    margin-bottom: 0.5rem !important;
+  }
+  .home-header h1 {
+    font-size: 1.5rem !important;
+  }
+  .home-header p {
+    font-size: 0.75rem !important;
+  }
+  .home-mode-stack {
+    gap: 0.5vh !important;
+  }
+  .home-main-card {
+    padding: 0.75rem 1rem !important;
+    border-width: 2px !important;
+  }
+  .home-main-card h2 {
+    font-size: 1.1rem !important;
+    margin-bottom: 0.15rem !important;
+  }
+  .home-main-card p {
+    margin-bottom: 0.5rem !important;
+    font-size: 0.7rem !important;
+  }
+  .difficulty-selector {
+    margin-bottom: 0.5rem !important;
+    gap: 0.25rem !important;
+  }
+  .difficulty-chip {
+    padding: 0.25rem 0.75rem !important;
+    font-size: 0.7rem !important;
+  }
+  .compact-mode-card {
+    padding: 0.5rem 0.75rem !important;
+    border-width: 2px !important;
+    gap: 0.5rem !important;
+  }
+  .compact-mode-card h3 {
+    font-size: 0.9rem !important;
+  }
+  .compact-mode-card p {
+    display: none; /* Hide descriptions on very short screens */
+  }
+  .compact-mode-card .p-3 {
+    padding: 0.5rem !important;
+  }
+  .compact-mode-card svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .compact-mode-card button {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+    font-size: 0.6rem !important;
+  }
+}
+
+/* 3. Ultra-Short Screens / Landscape */
+@media (max-height: 600px) {
+  .home-header {
+    flex-direction: row !important;
+    justify-content: center !important;
+    gap: 1rem !important;
+    margin-bottom: 0 !important;
+  }
+  .home-header h1 {
+    font-size: 1.1rem !important;
+  }
+  .home-header p, .home-header .mb-4 {
+    display: none !important;
+  }
+  .home-main-card {
+    flex-direction: row !important;
+    text-align: left !important;
+    gap: 1rem !important;
+  }
+  .home-main-card .mb-6 {
+    margin-bottom: 0 !important;
+  }
+  .difficulty-selector {
+    display: none !important; /* Hide complexity in landscape */
+  }
 }

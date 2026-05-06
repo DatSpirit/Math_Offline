@@ -24,12 +24,12 @@ interface GachaRevealOverlayProps {
   title?: string;
 }
 
-const GachaCardItem: React.FC<{ card: GachaCard, isRevealed: boolean, onReveal: () => void, index: number }> = ({ card, isRevealed, onReveal, index }) => {
+const GachaCardItem: React.FC<{ card: GachaCard, isRevealed: boolean, onReveal: () => void, index: number, isSingle: boolean }> = ({ card, isRevealed, onReveal, index, isSingle }) => {
   const isSR = card.rarity === 'super';
   const isUR = card.rarity === 'ultra';
 
   return (
-    <div className="gro-card-wrapper" onClick={onReveal}>
+    <div className={`gro-card-wrapper ${isSingle ? 'gro-single-card' : ''}`} onClick={onReveal}>
       <AnimatePresence mode="wait">
         {!isRevealed ? (
           <motion.div 
@@ -65,15 +65,17 @@ const GachaRevealOverlay: React.FC<GachaRevealOverlayProps> = ({
 }) => {
   const [revealed, setRevealed] = useState<boolean[]>(new Array(cards.length).fill(false));
   const [showcaseCard, setShowcaseCard] = useState<number | null>(null);
+  const [isAutoOpening, setIsAutoOpening] = useState(false);
 
   const allRevealed = revealed.every(v => v);
 
   const handleReveal = (idx: number) => {
-    if (revealed[idx]) return;
-    
-    const next = [...revealed];
-    next[idx] = true;
-    setRevealed(next);
+    setRevealed(prev => {
+      if (prev[idx]) return prev;
+      const next = [...prev];
+      next[idx] = true;
+      return next;
+    });
 
     const card = cards[idx];
     if (card?.rarity === 'ultra') {
@@ -81,19 +83,36 @@ const GachaRevealOverlay: React.FC<GachaRevealOverlayProps> = ({
     }
   };
 
-  const handleQuickOpen = () => {
-    let delay = 0;
-    cards.forEach((_, i) => {
+  const handleQuickOpen = async () => {
+    if (isAutoOpening) return;
+    setIsAutoOpening(true);
+
+    for (let i = 0; i < cards.length; i++) {
       if (!revealed[i]) {
-        setTimeout(() => handleReveal(i), delay);
-        delay += 200;
+        const isUR = cards[i].rarity === 'ultra';
+        
+        // Reveal card
+        handleReveal(i);
+        
+        if (isUR) {
+          // Pause for Ultra card showcase
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          setShowcaseCard(null);
+          await new Promise(resolve => setTimeout(resolve, 500));
+        } else {
+          // Normal card delay
+          await new Promise(resolve => setTimeout(resolve, 250));
+        }
       }
-    });
+    }
+    
+    setIsAutoOpening(false);
   };
 
-  const row1 = cards.slice(0, 3);
-  const row2 = cards.slice(3, 7);
-  const row3 = cards.slice(7, 10);
+  const row1 = cards.slice(0, 2);
+  const row2 = cards.slice(2, 5);
+  const row3 = cards.slice(5, 8);
+  const row4 = cards.slice(8, 10);
 
   return (
     <motion.div 
@@ -107,20 +126,31 @@ const GachaRevealOverlay: React.FC<GachaRevealOverlayProps> = ({
       <div className="gro-content" onClick={() => allRevealed && onClose()}>
         <h2 className="gro-title">{title}</h2>
         
-        <div className="gro-grid-343">
-          <div className="gro-row">
-            {row1.map((card, i) => <GachaCardItem key={i} card={card} isRevealed={revealed[i]} onReveal={() => handleReveal(i)} index={i} />)}
-          </div>
-          <div className="gro-row">
-            {row2.map((card, i) => <GachaCardItem key={i+3} card={card} isRevealed={revealed[i+3]} onReveal={() => handleReveal(i+3)} index={i+3} />)}
-          </div>
-          <div className="gro-row">
-            {row3.map((card, i) => <GachaCardItem key={i+7} card={card} isRevealed={revealed[i+7]} onReveal={() => handleReveal(i+7)} index={i+7} />)}
-          </div>
+        <div className="gro-grid-dynamic">
+          {row1.length > 0 && (
+            <div className="gro-row">
+              {row1.map((card, i) => <GachaCardItem key={i} card={card} isRevealed={revealed[i]} onReveal={() => handleReveal(i)} index={i} isSingle={cards.length === 1} />)}
+            </div>
+          )}
+          {row2.length > 0 && (
+            <div className="gro-row">
+              {row2.map((card, i) => <GachaCardItem key={i+2} card={card} isRevealed={revealed[i+2]} onReveal={() => handleReveal(i+2)} index={i+2} isSingle={cards.length === 1} />)}
+            </div>
+          )}
+          {row3.length > 0 && (
+            <div className="gro-row">
+              {row3.map((card, i) => <GachaCardItem key={i+5} card={card} isRevealed={revealed[i+5]} onReveal={() => handleReveal(i+5)} index={i+5} isSingle={cards.length === 1} />)}
+            </div>
+          )}
+          {row4.length > 0 && (
+            <div className="gro-row">
+              {row4.map((card, i) => <GachaCardItem key={i+8} card={card} isRevealed={revealed[i+8]} onReveal={() => handleReveal(i+8)} index={i+8} isSingle={cards.length === 1} />)}
+            </div>
+          )}
         </div>
 
         <div className="gro-footer-actions">
-          {!allRevealed && (
+          {!allRevealed && !isAutoOpening && (
             <button className="gro-quick-btn" onClick={handleQuickOpen}>MỞ NHANH</button>
           )}
         </div>

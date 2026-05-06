@@ -32,6 +32,8 @@ export interface PlayerState extends CampaignSliceState {
   coins: number;
   /** Số lượng Kim cương */
   gems: number;
+  /** Số lượng Sách Thăng Hoa Đỏ */
+  redAscensionBooks: number;
   /** Cấp độ tài khoản */
   level: number;
   /** Kinh nghiệm (XP) hiện có */
@@ -51,8 +53,6 @@ export interface PlayerState extends CampaignSliceState {
      matchesWon: number;
      completedLevels: number[];
   }>;
-  /** Các bộ sưu tập đã xong */
-  completedRewardSets: string[];
   /** Phần thưởng thư viện đã nhận */
   libraryRewardsClaimed: string[];
   /** Thẻ mới mở khóa (chưa xem) */
@@ -75,6 +75,10 @@ export interface PlayerState extends CampaignSliceState {
   shopProducts: ShopItem[]; 
   /** Lịch sử giao dịch */
   transactions: Transaction[];
+  /** Giới hạn mua hàng ngày (itemId -> count) */
+  shopDailyLimits: Record<string, number>;
+  /** Lần cuối reset giới hạn shop */
+  lastShopReset: string;
 
   // --- Thành tựu & Tiến trình ---
   /** Danh sách thành tựu */
@@ -85,8 +89,8 @@ export interface PlayerState extends CampaignSliceState {
   hasCompletedTutorial: boolean;
   
   // --- Cài đặt & Hệ thống ---
-  /** Chế độ đồ họa tối giản */
-  isLiteMode: boolean;
+  /** Chế độ đồ họa (ECO, BALANCED, ULTRA) */
+  performanceMode: 'ECO' | 'BALANCED' | 'ULTRA';
   /** Trạng thái tắt tiếng */
   isMuted: boolean;
   /** Trạng thái dữ liệu đã được tải lên từ LocalStorage */
@@ -101,6 +105,8 @@ export interface PlayerState extends CampaignSliceState {
   wins: number;
 
   // --- Các hàm Hành động (Actions) ---
+  /** Thiết lập chế độ hiệu năng */
+  setPerformanceMode: (mode: 'ECO' | 'BALANCED' | 'ULTRA') => void;
   /** Thiết lập trạng thái Hydrated */
   setHasHydrated: (val: boolean) => void;
   /** Xóa toàn bộ dữ liệu tài khoản (Reset Account) */
@@ -117,8 +123,8 @@ export interface PlayerState extends CampaignSliceState {
   completeTutorial: () => void;
   addCoins: (amount: number) => void;
   addGems: (amount: number) => void;
+  addRedAscensionBooks: (amount: number) => void;
   addXP: (amount: number) => void;
-  toggleLiteMode: () => void;
   toggleMute: () => void;
   claimDailyReward: () => { success: boolean; reward?: number; msg?: string };
   claimWeeklyReward: () => { success: boolean; reward?: number; msg?: string };
@@ -126,8 +132,7 @@ export interface PlayerState extends CampaignSliceState {
   /** Quản lý Thẻ bài */
   buyPack: (cards: { value: string; type: 'number' | 'operator'; rarity: Rarity }[]) => void;
   upgradeCardLevel: (cardKey: string, cost: number) => boolean;
-  injectEvoPoints: (cardKey: string, materials: Record<string, number>, coinCost: number, pointsToAdd: number) => boolean;
-  checkRewardSets: () => void;
+  injectEvoPoints: (payload: { cardKey: string, materials: Record<string, number>, cost: number, pointsToAdd: number, providedBooks?: number }) => boolean;
   ensureStarterCollection: () => void;
   
   /** Quản lý Nhiệm vụ */
@@ -140,6 +145,13 @@ export interface PlayerState extends CampaignSliceState {
   initiatePayment: (itemId: string) => string; 
   completePayment: (transactionId: string) => void;
   buyWithCurrency: (itemId: string) => { success: boolean; msg: string };
+  checkShopReset: () => void;
+  /** Reset toàn bộ hệ thống hàng ngày (Quest, Shop, Summon) */
+  checkDailyReset: () => void;
+  /** Lần cuối reset toàn hệ thống */
+  lastDailyReset: string;
+  /** Trạng thái đã dùng lượt triệu hồi miễn phí (packId -> boolean) */
+  freeSummonsUsed: Record<string, boolean>;
 
   /** Xử lý kết quả trận đấu */
   processMatchResult: (winner: 'player' | 'ai' | 'tie', usedCards: string[]) => { coins: number; xp: number; elo: number; streak: number };

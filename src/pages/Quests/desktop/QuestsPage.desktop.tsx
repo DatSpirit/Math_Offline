@@ -10,6 +10,7 @@ import {
   ZapIcon, SparklesIcon, ShieldIcon, TrophyIcon,
   ChevronRightIcon
 } from '../../../components/shared/Icons';
+import RewardClaimModal from '../../../components/modals/RewardClaimModal';
 import '../Quests.css';
 
 const DesktopQuests: React.FC = () => {
@@ -123,7 +124,7 @@ const DesktopQuests: React.FC = () => {
                                animate={{ opacity: 1, scale: 1 }}
                                whileHover={{ scale: 1.05 }}
                                whileTap={{ scale: 0.95 }}
-                               onClick={() => q.handleClaim(quest.id, quest.title)}
+                               onClick={() => q.handleClaim(quest.id)}
                                className="px-12 py-5 bg-green-500 text-white rounded-[24px] font-black text-sm uppercase tracking-widest shadow-2xl shadow-green-500/30 border-2 border-green-400"
                             >
                                 CLAIM {quest.reward}
@@ -219,8 +220,17 @@ const DesktopQuests: React.FC = () => {
                  </button>
               </div>
            </div>
-        </aside>
+         </aside>
       </div>
+
+      <AnimatePresence>
+        {q.rewardModal?.isOpen && (
+           <RewardClaimModal 
+             rewards={q.rewardModal.rewards} 
+             onComplete={() => q.setRewardModal(null)} 
+           />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -21,7 +21,7 @@ const AVATAR_OPTIONS = ['🧙‍♂️', '🧝‍♀️', '🧛‍♂️', '🧚
 
 const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOpen, onClose }) => {
   const { user, updateProfile, logout } = useAuthStore();
-  const { achievements, isLiteMode, isMuted, toggleLiteMode, toggleMute } = usePlayerStore();
+  const { achievements, performanceMode, isMuted, setPerformanceMode, toggleMute } = usePlayerStore();
   const { playSound } = useSound();
   const [newName, setNewName] = useState(user?.name || '');
   const [selectedAvatar, setSelectedAvatar] = useState(user?.avatar || '🧙‍♂️');
@@ -53,55 +53,55 @@ const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOpen, onC
           className="profile-modal-glass max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col relative"
         >
           {/* Header */}
-          <div className="px-10 pt-10 pb-6 flex items-center justify-between relative z-10 shrink-0">
-             <div className="flex flex-col gap-1">
+          <div className="px-6 md:px-10 pt-6 md:pt-10 pb-4 md:pb-6 flex items-center justify-between relative z-10 shrink-0">
+             <div className="flex flex-col gap-0.5">
                 <div className="flex items-center gap-2">
-                   <div className="chapter-badge scale-75 origin-left">Profile Ops</div>
-                   <div className="text-[10px] font-black text-primary/40 uppercase tracking-[0.3em]">System Config</div>
+                   <div className="chapter-badge scale-50 origin-left">Profile Ops</div>
+                   <div className="text-[8px] font-black text-primary/40 uppercase tracking-[0.2em]">System Config</div>
                 </div>
-                <h3 className="text-4xl font-black text-primary italic uppercase tracking-tighter m-0">TRUNG TÂM CHỈ HUY</h3>
+                <h3 className="text-xl md:text-3xl font-black text-primary italic uppercase tracking-tighter m-0">TRUNG TÂM CHỈ HUY</h3>
              </div>
              <motion.button 
                whileHover={{ scale: 1.1, rotate: 90 }}
                whileTap={{ scale: 0.9 }}
                onClick={onClose}
-               className="size-12 bg-white/60 rounded-2xl flex items-center justify-center text-primary/40 hover:text-primary shadow-sm border-2 border-white transition-all"
+               className="size-10 bg-white/60 rounded-xl flex items-center justify-center text-primary/40 hover:text-primary shadow-sm border border-primary/10 transition-all"
              >
-               <XIcon size={24} />
+               <XIcon size={20} />
              </motion.button>
           </div>
 
           {/* Content - Scrollable Area */}
-          <div className="flex-1 overflow-y-auto px-10 pb-10 stealth-scroll-v2 space-y-8">
+          <div className="flex-1 overflow-y-auto px-6 md:px-10 pb-8 md:pb-10 stealth-scroll-v2 space-y-6">
              
              {/* Section 1: Identity & Avatar (Bento Row) */}
              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Identity Input */}
-                <div className="settings-bento-tile flex flex-col justify-center">
-                   <label className="text-[10px] font-black text-primary/30 uppercase tracking-widest mb-4 block">MÃ ĐỊNH DANH (NAME)</label>
-                   <div className="relative group">
-                      <div className="absolute inset-y-0 left-5 flex items-center text-primary/20 group-focus-within:text-primary transition-colors">
-                         <UserIcon size={20} />
-                      </div>
-                      <input 
+                 <div className="settings-bento-tile flex flex-col justify-center">
+                    <label className="text-[8px] font-black text-primary/30 uppercase tracking-widest mb-3 block">MÃ ĐỊNH DANH (NAME)</label>
+                    <div className="relative group">
+                       <div className="absolute inset-y-0 left-4 flex items-center text-primary/20 group-focus-within:text-primary transition-colors">
+                          <UserIcon size={16} />
+                       </div>
+                       <input 
                         type="text" 
                         value={newName}
                         onChange={(e) => setNewName(e.target.value)}
-                        className="w-full pl-14 pr-6 py-5 bg-white/40 border-2 border-white rounded-[24px] focus:border-primary/20 outline-none font-black text-primary italic text-xl transition-all shadow-inner"
+                        className="w-full pl-12 pr-4 py-4 bg-white border border-primary/5 rounded-xl focus:border-primary/20 outline-none font-black text-primary italic text-lg transition-all shadow-sm"
                         placeholder="Commander Name..."
                       />
-                   </div>
-                </div>
+                    </div>
+                 </div>
 
-                {/* Avatar Selection */}
-                <div className="settings-bento-tile">
-                   <label className="text-[10px] font-black text-primary/30 uppercase tracking-widest mb-4 block">HÌNH ĐẠI DIỆN (AVATAR)</label>
-                   <div className="grid grid-cols-4 gap-2">
-                     {AVATAR_OPTIONS.map((avatar) => (
-                       <button
-                         key={avatar}
-                         onClick={() => { playSound('click'); setSelectedAvatar(avatar); }}
-                         className={`avatar-selection-ring size-12 flex items-center justify-center text-2xl rounded-2xl border-2 border-white/50 ${
+                 {/* Avatar Selection */}
+                 <div className="settings-bento-tile">
+                    <label className="text-[8px] font-black text-primary/30 uppercase tracking-widest mb-3 block">HÌNH ĐẠI DIỆN (AVATAR)</label>
+                    <div className="grid grid-cols-6 md:grid-cols-4 gap-2">
+                      {AVATAR_OPTIONS.map((avatar) => (
+                        <button
+                          key={avatar}
+                          onClick={() => { playSound('click'); setSelectedAvatar(avatar); }}
+                          className={`avatar-selection-ring size-10 flex items-center justify-center text-xl rounded-xl border-2 border-white/50 ${
                            selectedAvatar === avatar ? 'active' : 'bg-white/20'
                          }`}
                        >
@@ -120,31 +120,41 @@ const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOpen, onC
                     isMuted ? 'text-red-500 bg-red-500/5' : 'text-emerald-600 bg-emerald-500/5'
                   }`}
                 >
-                  <div className={`size-14 rounded-2xl flex items-center justify-center border-2 border-white shadow-lg ${
+                   <div className={`size-10 md:size-14 rounded-xl md:rounded-2xl flex items-center justify-center border-2 border-white shadow-lg ${
                     isMuted ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'
                   }`}>
-                    {isMuted ? <VolumeMuteIcon size={24} /> : <VolumeIcon size={24} />}
+                    {isMuted ? <VolumeMuteIcon size={18} /> : <VolumeIcon size={18} />}
                   </div>
                   <div className="flex flex-col items-start">
-                     <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Audio Link</span>
-                     <span className="text-lg font-black uppercase italic leading-none mt-1">{isMuted ? 'OFFLINE' : 'ACTIVE'}</span>
+                     <span className="text-[8px] font-black uppercase tracking-widest opacity-40">Audio Link</span>
+                     <span className="text-sm md:text-lg font-black uppercase italic leading-none mt-1">{isMuted ? 'OFFLINE' : 'ACTIVE'}</span>
                   </div>
                 </button>
 
                 <button
-                  onClick={() => { playSound('click'); toggleLiteMode(); }}
+                  onClick={() => { 
+                    playSound('click'); 
+                    const nextMode = performanceMode === 'ECO' ? 'BALANCED' : performanceMode === 'BALANCED' ? 'ULTRA' : 'ECO';
+                    setPerformanceMode(nextMode); 
+                  }}
                   className={`settings-bento-tile flex items-center gap-5 border-white/80 transition-all ${
-                    isLiteMode ? 'text-amber-600 bg-amber-500/5' : 'text-sky-600 bg-sky-500/5'
+                    performanceMode === 'ECO' ? 'text-amber-600 bg-amber-500/5' : 
+                    performanceMode === 'BALANCED' ? 'text-sky-600 bg-sky-500/5' : 
+                    'text-purple-600 bg-purple-500/10'
                   }`}
                 >
-                  <div className={`size-14 rounded-2xl flex items-center justify-center border-2 border-white shadow-lg ${
-                    isLiteMode ? 'bg-amber-500 text-white' : 'bg-sky-500 text-white'
+                   <div className={`size-10 md:size-14 rounded-xl md:rounded-2xl flex items-center justify-center border-2 border-white shadow-lg ${
+                    performanceMode === 'ECO' ? 'bg-amber-500 text-white' : 
+                    performanceMode === 'BALANCED' ? 'bg-sky-500 text-white' : 
+                    'bg-purple-600 text-white shadow-purple-500/20'
                   }`}>
-                    <ZapIcon size={24} />
+                    <ZapIcon size={18} />
                   </div>
                   <div className="flex flex-col items-start">
-                     <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Visual FX</span>
-                     <span className="text-lg font-black uppercase italic leading-none mt-1">{isLiteMode ? 'OPTIMIZED' : 'HIGH ULTRA'}</span>
+                     <span className="text-[8px] font-black uppercase tracking-widest opacity-40">Visual FX</span>
+                     <span className="text-sm md:text-lg font-black uppercase italic leading-none mt-1">
+                        {performanceMode === 'ECO' ? 'SIÊU TIẾT KIỆM' : performanceMode === 'BALANCED' ? 'CÂN BẰNG' : 'TỐI ĐA (ULTRA)'}
+                     </span>
                   </div>
                 </button>
              </div>

@@ -83,13 +83,13 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-4 w-full">
           
           <motion.div 
-            className="md:col-span-2 md:row-span-2 glass-panel rounded-4xl p-6 shadow-2xl relative overflow-hidden flex flex-col items-center justify-center text-center border-4 border-secondary/30"
-            whileHover={{ y: -10, boxShadow: "0 25px 50px -12px rgba(139,80,0,0.2)" }}
+            className="md:col-span-2 md:row-span-2 glass-panel rounded-4xl p-6 shadow-2xl relative overflow-hidden flex flex-col items-center justify-center text-center border-6 border-black hover:shadow-secondary/20 transition-all duration-300"
+            whileHover={{ y: -8 }}
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
           >
             <div className="relative z-10 space-y-6 max-w-md">
-              <div className="w-16 h-16 bg-secondary/20 text-secondary rounded-2xl flex items-center justify-center mx-auto mb-2 animate-pulse">
+              <div className="w-16 h-16 bg-secondary/10 text-secondary rounded-2xl flex items-center justify-center mx-auto mb-2 border-2 border-secondary/20 shadow-inner">
                 <Bot size={32} />
               </div>
               
@@ -126,7 +126,7 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => onStartAIBattle(selectedDifficulty)}
-                className="w-full py-5 rounded-full text-white font-headline font-black text-xl tracking-wide shadow-xl metallic-shimmer flex items-center justify-center gap-4 transition-all btn-squish"
+                className="w-full py-5 rounded-full bg-primary text-white font-headline font-black text-xl tracking-wide shadow-xl flex items-center justify-center gap-4 transition-all btn-squish hover:brightness-110 active:scale-95"
               >
                 BẮT ĐẦU NGAY
                 <Zap size={24} fill="currentColor" />
@@ -135,7 +135,7 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
           </motion.div>
 
           <motion.div 
-            className="md:col-span-2 glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-4 border-tertiary/30 relative overflow-hidden group"
+            className="md:col-span-2 glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-8 border-black relative overflow-hidden group"
             whileHover={{ y: -10 }}
             onClick={() => navigate('/campaign')}
           >
@@ -156,7 +156,7 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
 
           {/* Pass & Play */}
           <motion.div 
-            className="glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-4 border-primary/30 group"
+            className="glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-8 border-black group"
             whileHover={{ y: -10 }}
             onClick={onStartPassPlay}
           >
@@ -172,7 +172,7 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
 
           {/* Daily Challenge */}
           <motion.div 
-            className="glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-4 border-amber-500/30 relative overflow-hidden"
+            className="glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-8 border-black relative overflow-hidden"
             whileHover={{ y: -10 }}
           >
             <div className="absolute top-0 right-0 px-6 py-2 bg-amber-500 text-white text-[10px] font-black italic rounded-bl-2xl uppercase tracking-widest">

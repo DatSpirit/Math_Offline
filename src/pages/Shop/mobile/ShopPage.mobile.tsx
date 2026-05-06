@@ -5,17 +5,24 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Confetti from 'react-confetti';
 import { useShopLogic } from '../../../hooks/useShopLogic';
+import { usePlayerStore } from '../../../store/playerStore';
 import { 
-  CoinIcon, GemIcon, ClockIcon, PackageIcon, TrendingUpIcon, ScrollIcon, ZapIcon, LayersIcon
+  CoinIcon, GemIcon, ClockIcon, TrendingUpIcon, StarIcon
 } from '../../../components/shared/Icons';
 import MomoPaymentModal from '../../../components/features/MomoPaymentModal';
 import TransactionHistory from '../../../components/features/TransactionHistory';
 import GachaRevealOverlay from '../../../components/modals/GachaRevealOverlay';
+import RewardClaimModal from '../../../components/modals/RewardClaimModal.mobile';
 import type { ShopItem } from '../../../types/shop.types';
 import '../Shop.css';
 
+// Images
+import diamondBanner from '../../../assets/images/shop/diamond_vault.png';
+import goldBanner from '../../../assets/images/shop/gold_treasury.png';
+
 const MobileShop: React.FC = () => {
   const s = useShopLogic();
+  const { shopDailyLimits } = usePlayerStore();
 
   return (
     <div className="flex flex-col h-full bg-[#fcf9f2] pb-28 relative font-body overflow-x-hidden">
@@ -27,49 +34,34 @@ const MobileShop: React.FC = () => {
       {s.showConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} recycle={false} numberOfPieces={200} gravity={0.2} style={{ zIndex: 200 }} />}
 
       {/* Premium HUD Header */}
-      <div className="sticky top-0 z-40 bg-[#fcf9f2]/80 backdrop-blur-xl px-5 pt-10 pb-4 border-b border-primary/5 shadow-sm">
-        <div className="flex justify-between items-center mb-4">
+      <div className="sticky top-0 z-40 hud-glass px-5 pt-6 pb-4">
+        <div className="flex justify-between items-center">
            <div>
-              <h1 className="text-2xl font-black text-primary italic uppercase tracking-tighter m-0 leading-none">CỬA HÀNG</h1>
+              <h1 className="text-xl font-black text-primary italic uppercase tracking-tighter m-0 leading-none">CỬA HÀNG</h1>
               <p className="text-[8px] font-black text-primary/30 uppercase tracking-[0.3em] mt-1.5">Đại lộ giao thương</p>
            </div>
            <motion.button 
              whileTap={{ scale: 0.9 }}
              onClick={() => s.setShowHistory(true)} 
-             className="p-2.5 bg-white rounded-xl shadow-sm text-primary/40 border border-primary/5"
+             className="p-2 bg-white rounded-xl shadow-sm text-primary/40 border border-primary/5"
            >
-             <ClockIcon size={18}/>
+             <ClockIcon size={16}/>
            </motion.button>
-        </div>
-        <div className="flex gap-2">
-           <div className="flex-1 bg-white p-2.5 rounded-xl flex items-center justify-between px-3 border-2 border-white shadow-sm">
-              <div className="size-7 bg-amber-50 rounded-lg flex items-center justify-center">
-                 <CoinIcon size={14} className="text-amber-600" />
-              </div>
-              <span className="font-black text-xs text-primary font-mono">{s.coins.toLocaleString()}</span>
-           </div>
-           <div className="flex-1 bg-white p-2.5 rounded-xl flex items-center justify-between px-3 border-2 border-white shadow-sm">
-              <div className="size-7 bg-blue-50 rounded-lg flex items-center justify-center">
-                 <GemIcon size={14} className="text-blue-600" />
-              </div>
-              <span className="font-black text-xs text-primary font-mono">{s.gems.toLocaleString()}</span>
-           </div>
         </div>
       </div>
 
-      <div className="p-6">
+      <div className="p-4">
         {/* Category Navigation */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar mb-4 pb-2">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar mb-6 pb-2">
            {[ 
               { id: 'all', l: 'TẤT CẢ', i: <TrendingUpIcon size={12}/> }, 
-              { id: 'packs', l: 'GÓI BÀI', i: <PackageIcon size={12}/> }, 
-              { id: 'coins', l: 'VÀNG', i: <LayersIcon size={12}/> },
-              { id: 'gems', l: 'K.CƯƠNG', i: <GemIcon size={12}/> }
+              { id: 'gems', l: 'KIM CƯƠNG', i: <GemIcon size={12}/> },
+              { id: 'coins', l: 'VÀNG', i: <CoinIcon size={12}/> }
            ].map(t => (
              <button 
                 key={t.id} 
-                onClick={() => s.setFilter(t.id as 'all' | 'gems' | 'packs' | 'coins')} 
-                className={`flex items-center gap-1.5 px-4 py-3 rounded-xl font-black text-[9px] uppercase tracking-widest whitespace-nowrap transition-all border-2 ${s.filter === t.id ? 'bg-primary text-white border-primary shadow-lg scale-105' : 'bg-white text-primary/40 border-white shadow-sm'}`}
+                onClick={() => s.setFilter(t.id as 'all' | 'gems' | 'coins')} 
+                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-black text-[8px] uppercase tracking-widest whitespace-nowrap transition-all border-2 ${s.filter === t.id ? 'bg-primary text-white border-primary shadow-lg scale-105' : 'bg-white text-primary/40 border-white shadow-sm'}`}
              >
                 {t.i}
                 {t.l}
@@ -77,49 +69,87 @@ const MobileShop: React.FC = () => {
            ))}
         </div>
 
-        {/* Bento List */}
-        <div className="space-y-3">
-            {s.filteredItems.map((item: ShopItem, idx: number) => {
-              const isFeatured = item.rewardType === 'card_pack' && idx === 0;
-              
-              return (
-                <motion.div 
-                   key={item.id} 
-                   initial={{ opacity: 0, y: 10 }}
-                   animate={{ opacity: 1, y: 0 }}
-                   transition={{ delay: idx * 0.05 }}
-                   onClick={() => s.handlePurchase(item)} 
-                   className={`relative rounded-[24px] overflow-hidden border-2 border-white shadow-lg transition-all active:scale-[0.98] ${isFeatured ? 'p-5 bg-white' : 'p-4 bg-white flex items-center justify-between gap-3'}`}
-                >
-                   {isFeatured && (
-                      <div className="absolute top-6 right-6 bg-primary text-white px-4 py-1 rounded-full text-[8px] font-black tracking-widest uppercase">HOT</div>
-                   )}
-                   
-                   <div className={`flex items-center gap-4 ${isFeatured ? 'flex-col items-start mb-4' : 'flex-1 min-w-0'}`}>
-                      <div className={`rounded-xl flex items-center justify-center shrink-0 border border-primary/5 ${isFeatured ? 'size-20 bg-primary/5' : 'size-12 bg-gray-50'}`}>
-                         {item.icon === 'gem' ? <GemIcon size={isFeatured ? 40 : 24} className="text-blue-500" /> : 
-                          item.icon === 'coin' ? <CoinIcon size={isFeatured ? 40 : 24} className="text-amber-500" /> : 
-                          <ScrollIcon size={isFeatured ? 40 : 24} className="text-primary" />}
-                      </div>
-                      <div className="min-w-0">
-                         <h4 className={`font-black text-primary italic uppercase tracking-tighter leading-none truncate ${isFeatured ? 'text-xl mt-3' : 'text-xs'}`}>{item.name}</h4>
-                         <p className={`text-primary/50 font-bold tracking-tight mt-1 truncate ${isFeatured ? 'text-xs leading-relaxed' : 'text-[8px]'}`}>{item.description}</p>
-                      </div>
-                   </div>
+        {/* Bento Grid Layout - 2 Columns */}
+        <div className="flex flex-col gap-3">
+             {(s.filter === 'all' || s.filter === 'gems') && (
+               <div className="relative h-24 rounded-2xl overflow-hidden mb-2 shadow-lg">
+                 <img src={diamondBanner} alt="Diamond Vault" className="w-full h-full object-cover" />
+                 <div className="absolute inset-0 bg-linear-to-r from-black/70 to-transparent flex flex-col justify-center px-4">
+                   <h2 className="text-lg font-black text-white italic uppercase leading-none">Kho Kim Cương</h2>
+                 </div>
+               </div>
+             )}
 
-                   <div className={`${isFeatured ? 'w-full' : 'shrink-0'}`}>
-                      <button className={`btn-buy-shimmer rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg ${isFeatured ? 'w-full py-4 text-xs' : 'px-4 py-3'}`}>
-                         {item.price.toLocaleString()}{item.currency === 'cash' ? 'đ' : item.currency === 'gems' ? ' 💎' : ' 🪙'}
-                      </button>
-                   </div>
+             {s.filteredItems.filter(i => i.rewardType === 'gems').map((item: ShopItem, idx: number) => {
+                  const discount = item.originalPrice ? Math.round((1 - item.price / item.originalPrice) * 100) : 0;
+                  const currentLimit = shopDailyLimits[item.id] || 0;
+                  const isLimited = item.dailyLimit !== undefined;
+                  const isSoldOut = isLimited && currentLimit >= (item.dailyLimit || 0);
 
-                   {/* Hologram Accent */}
-                   <div className="absolute -bottom-6 -right-6 opacity-[0.03] select-none pointer-events-none">
-                      <ZapIcon size={120} />
-                   </div>
-                </motion.div>
-              );
-           })}
+                  // Base rate calculation (10k = 200 gems -> 1đ = 0.02 gems)
+                  const baseReward = Math.floor(item.price * 0.02);
+
+                  return (
+                    <motion.div 
+                       key={item.id} 
+                       initial={{ opacity: 0, x: -10 }}
+                       animate={isLimited && !isSoldOut ? { opacity: 1, x: 0, y: [0, -3, 0] } : { opacity: 1, x: 0 }}
+                       transition={isLimited ? { y: { repeat: Infinity, duration: 3, ease: "easeInOut" }, delay: idx * 0.05 } : { delay: idx * 0.05 }}
+                       onClick={() => !isSoldOut && s.handlePurchase(item)} 
+                       className={`shop-item-compact p-3! relative ${isLimited ? 'border-2 border-amber-400! bg-amber-50/10 shadow-lg shadow-amber-400/5' : ''} ${isSoldOut ? 'opacity-50 grayscale' : ''}`}
+                    >
+                       {item.tag && <div className={`compact-tag ${isLimited ? 'bg-amber-500! shadow-md' : ''}`}>{item.tag}</div>}
+                       {discount > 0 && <div className="absolute -left-1 top-0 bg-rose-600 text-white font-black text-[8px] px-2 py-1 rounded shadow-lg z-20">-{discount}%</div>}
+                       
+                       <div className="compact-icon-box w-10! h-10! rounded-xl!" style={{ background: item.color }}>
+                          {isLimited ? <StarIcon size={20} className="text-white" /> : <GemIcon size={20} className="text-white" />}
+                       </div>
+                       <div className="compact-info">
+                          <h4 className="font-black text-primary italic uppercase tracking-tighter leading-tight text-[11px] mb-0.5">{item.name}</h4>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-bold text-primary/30 line-through tracking-tighter">{baseReward.toLocaleString()}</span>
+                            <span className="text-[14px] font-black text-primary">{(item.rewardValue as number).toLocaleString()}</span>
+                            {isLimited && <span className="text-[7px] font-bold text-amber-600">{(item.dailyLimit || 0) - currentLimit} CÒN LẠI</span>}
+                          </div>
+                       </div>
+                       <button className={`compact-price-btn min-w-[80px]! py-2! text-[9px]! ${isSoldOut ? 'bg-gray-400' : ''} ${isLimited ? 'bg-amber-500!' : ''}`}>
+                          {isSoldOut ? 'HẾT HÀNG' : `${item.price.toLocaleString()}đ`}
+                       </button>
+                    </motion.div>
+                  );
+              })}
+
+             {(s.filter === 'all' || s.filter === 'coins') && (
+               <div className="relative h-24 rounded-2xl overflow-hidden mt-6 mb-2 shadow-lg">
+                 <img src={goldBanner} alt="Gold Treasury" className="w-full h-full object-cover" />
+                 <div className="absolute inset-0 bg-linear-to-r from-black/70 to-transparent flex flex-col justify-center px-4">
+                   <h2 className="text-lg font-black text-white italic uppercase leading-none">Đại Lộ Vàng</h2>
+                 </div>
+               </div>
+             )}
+
+             {s.filteredItems.filter(i => i.rewardType === 'coins').map((item: ShopItem, idx: number) => (
+                 <motion.div 
+                    key={item.id} 
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: idx * 0.05 }}
+                    onClick={() => s.handlePurchase(item)} 
+                    className="shop-item-compact p-3!"
+                 >
+                    {item.tag && <div className="compact-tag bg-amber-500!">{item.tag}</div>}
+                    <div className="compact-icon-box w-10! h-10! rounded-xl!" style={{ background: item.color }}>
+                       <CoinIcon size={20} className="text-white" />
+                    </div>
+                    <div className="compact-info">
+                       <h4 className="font-black text-primary italic uppercase tracking-tighter leading-tight text-[11px] mb-0.5">{item.name}</h4>
+                       <span className="text-[12px] font-black text-primary">{(item.rewardValue as number).toLocaleString()}</span>
+                    </div>
+                    <button className="compact-price-btn min-w-[80px]! py-2! text-[9px]! flex items-center justify-center gap-1">
+                       {item.price.toLocaleString()} <GemIcon size={10} />
+                    </button>
+                 </motion.div>
+             ))}
         </div>
       </div>
 
@@ -136,6 +166,12 @@ const MobileShop: React.FC = () => {
              cards={s.openedCards} 
              onClose={() => s.setIsOpening(false)} 
              title="KẾT QUẢ KHAI PHÁ"
+           />
+        )}
+        {s.rewardModal?.isOpen && (
+           <RewardClaimModal 
+             rewards={s.rewardModal.rewards} 
+             onComplete={() => s.setRewardModal(null)} 
            />
         )}
       </AnimatePresence>

@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
-import { useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { useSensor, useSensors, MouseSensor, TouchSensor } from '@dnd-kit/core';
+import { usePerformance } from './usePerformance';
 import { useGameStore } from '../store/gameStore';
 import { usePlayerStore } from '../store/playerStore';
 import { useMathParser } from './useMathParser';
 import { useSound } from './useSound';
 import { useJuice } from './useJuice';
 import { validatePlay } from '../core/game/matchEngine';
-import type { GameMode, AIDifficulty, GameCard } from '../types/game';
+import type { GameMode, AIDifficulty, GameCard, PlayerRole } from '../types/game';
 import { TURN_INFO } from '../types/game';
+
+import { useVisibility } from './useVisibility';
 
 export const useGameLogic = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  
+  const { isEco } = usePerformance();
+  const isVisible = useVisibility();
+
   const phase = useGameStore(s => s.phase);
   const currentTurn = useGameStore(s => s.currentTurn);
   const timeLeft = useGameStore(s => s.timeLeft);
@@ -40,6 +45,7 @@ export const useGameLogic = () => {
   const isProcessing = useGameStore(s => s.isProcessing);
   const activeEmote = useGameStore(s => s.activeEmote);
   const currentStageId = useGameStore(s => s.currentStageId);
+  const lastBattleEvents = useGameStore(s => s.lastBattleEvents);
 
   const startGameStore = useGameStore(s => s.startGame);
   const tickTimer = useGameStore(s => s.tickTimer);
@@ -62,40 +68,54 @@ export const useGameLogic = () => {
   const sendEmote = useGameStore(s => s.sendEmote);
 
   const updateQuestProgress = usePlayerStore(s => s.updateQuestProgress);
-  const updateAchievementProgress = usePlayerStore(s => s.updateAchievementProgress);
   const addCoins = usePlayerStore(s => s.addCoins);
-  const { playSound, stopSound, fadeOutSound, stopBGM } = useSound();
+  const { playSound, stopSound, stopBGM } = useSound();
   const { triggerShake, shakeIntensity } = useJuice();
 
   const [activePoints, setActivePoints] = useState<{ id: number; pts: number; x: number; y: number }[]>([]);
   const [showParticles, setShowParticles] = useState(false);
   const [inspectedCard, setInspectedCard] = useState<GameCard | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [attackAnimation, setAttackAnimation] = useState<{
-    attacker: 'player' | 'ai';
-    isCritical: boolean;
-    score: number;
-    id: number;
-  } | null>(null);
   const [showResultModal, setShowResultModal] = useState(false);
+  const [currentEventIndex, setCurrentEventIndex] = useState(-1);
+  const [displayP1Score, setDisplayP1Score] = useState(player1Score);
+  const [displayP2Score, setDisplayP2Score] = useState(player2Score);
+  const [isAnimatingEvents, setIsAnimatingEvents] = useState(false);
+  const [battleCountdown, setBattleCountdown] = useState<number | null>(null);
+
+  // Live Scoring Orbs during event animations
+  const [orbP1Score, setOrbP1Score] = useState<number | null>(null);
+  const [orbP2Score, setOrbP2Score] = useState<number | null>(null);
+  const [orbP1Delta, setOrbP1Delta] = useState<{ id: number, val: number } | null>(null);
+  const [orbP2Delta, setOrbP2Delta] = useState<{ id: number, val: number } | null>(null);
+
+  /** ID của thẻ bài đang phát sáng (đang thi triển kỹ năng hoặc bị tác động) */
+  const glowingCardId = useMemo(() => {
+    if (!isAnimatingEvents || currentEventIndex === -1 || !lastBattleEvents[currentEventIndex]) return null;
+    return lastBattleEvents[currentEventIndex].sourceCardId || lastBattleEvents[currentEventIndex].targetCardId || null;
+  }, [isAnimatingEvents, currentEventIndex, lastBattleEvents]);
 
   const processedRoundRef = useRef<number>(-1);
   const processedGameOverRef = useRef<boolean>(false);
   const isSubmittingRef = useRef(false);
+  const isAnimatingRef = useRef(false); // Ref để chặn lặp tức thì
   
   // Refs for cleanup
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const orbIdCounter = useRef(0);
 
   const addTimer = (t: ReturnType<typeof setTimeout>) => {
     timersRef.current.push(t);
   };
 
-  useEffect(() => {
-    return () => {
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      timersRef.current.forEach(t => clearTimeout(t));
-    };
+  const clearAllTimers = useCallback(() => {
+    timersRef.current.forEach(t => clearTimeout(t));
+    timersRef.current = [];
   }, []);
+
+  useEffect(() => {
+    return () => clearAllTimers();
+  }, [clearAllTimers]);
 
   // Auto-start game based on location state if needed
   useEffect(() => {
@@ -116,91 +136,179 @@ export const useGameLogic = () => {
         processedRoundRef.current = -1;
         processedGameOverRef.current = false;
       }
-      setProcessing(false);
-      setTimeout(() => setShowResultModal(false), 0);
+      // Clean reset cho mỗi lượt mới
+      setTimeout(() => {
+        isAnimatingRef.current = false;
+        setCurrentEventIndex(-1);
+        setIsAnimatingEvents(false);
+        setOrbP1Score(null);
+        setOrbP2Score(null);
+        setOrbP1Delta(null);
+        setOrbP2Delta(null);
+        setProcessing(false);
+        setShowResultModal(false);
+      }, 0);
     }
-  }, [phase, currentTurn, setProcessing]);
+  }, [phase, currentTurn, setProcessing, clearAllTimers]);
 
-  // Handle Round Result Logic (SFX, Points, Quests, Achievements)
+  // Xử lý logic kết quả vòng đấu (Âm thanh, Điểm số, Quest)
   useEffect(() => {
-    if (phase === 'round_result' && lastResult && processedRoundRef.current !== currentTurn) {
+    if (phase === 'round_result' && lastBattleEvents.length > 0 && !isAnimatingEvents && !isAnimatingRef.current && processedRoundRef.current !== currentTurn) {
       processedRoundRef.current = currentTurn;
-      setProcessing(true); // Lock UI during results
-      setTimeout(() => setShowResultModal(false), 0); // Hide modal initially to show attack effect
+      isAnimatingRef.current = true;
       
-      // Handle Attack Animation
-      if (lastResult.attacker) {
-        const winnerScore = lastResult.attacker === 'player' ? lastResult.playerPointsEarned : lastResult.aiPointsEarned;
-        const loserScore = lastResult.attacker === 'player' ? lastResult.aiPointsEarned : lastResult.playerPointsEarned;
-        
-        // Nuclear if score is 3x higher than opponent (min 1 to avoid /0)
-        const isNuclear = winnerScore >= Math.max(loserScore, 1) * 3;
-
-        setTimeout(() => {
-          setAttackAnimation({
-              attacker: lastResult.attacker!,
-              isCritical: isNuclear || !!lastResult.isCritical,
-              score: winnerScore,
-              id: Date.now()
-          });
-        }, 0);
-        
-        if (isNuclear) {
-            triggerShake(400); // Massive shake for nuclear
-            playSound('combo'); 
-        } else if (lastResult.isCritical) {
-            triggerShake(250);
-            playSound('combo');
-        } else {
-            triggerShake(80);
-            playSound('win');
+      // Bắt đầu đếm ngược 3, 2, 1
+      setBattleCountdown(3);
+      playSound('timer');
+      
+      addTimer(setTimeout(() => { setBattleCountdown(2); playSound('timer'); }, 1000));
+      addTimer(setTimeout(() => { setBattleCountdown(1); playSound('timer'); }, 2000));
+      // Tách riêng các sự kiện khởi tạo (không hiển thị Theater) và các sự kiện kỹ năng (hiển thị Theater)
+      const initEvents = lastBattleEvents.filter(e => e.type === 'VALUE_MODIFIED' && e.description.startsWith('Giá trị gốc'));
+      const skillEvents = lastBattleEvents.filter(e => !(e.type === 'VALUE_MODIFIED' && e.description.startsWith('Giá trị gốc'))).map(event => {
+        // Xác định phía hiển thị NGAY TỪ ĐẦU để tránh bị giật chuyển bên
+        let side: PlayerRole = event.targetPlayer || 'player1';
+        if (event.sourceCardId) {
+          const isP1Card = lastResult?.playerCards.some(c => c.id === event.sourceCardId);
+          side = isP1Card ? 'player1' : 'player2';
         }
-      }
+        return { ...event, displaySide: side };
+      });
 
-      // Delay showing the result modal - Increased for longer sequence
       addTimer(setTimeout(() => {
-        setShowResultModal(true);
-      }, 3500));
-
-      if (lastResult.winner === 'player') {
-        const points = lastResult.playerPointsEarned;
+        setBattleCountdown(null);
+        setIsAnimatingEvents(true);
+        setProcessing(true);
+        setShowResultModal(false);
         
-        if (points >= 100) updateAchievementProgress('perfect_round', 1);
+        // Hiển thị điểm cũ và bắt đầu hiện Orb
+        setDisplayP1Score(player1Score);
+        setDisplayP2Score(player2Score);
         
-        addTimer(setTimeout(() => {
-            setActivePoints(prev => [...prev, { id: Date.now(), pts: points, x: window.innerWidth / 2, y: window.innerHeight / 2 }]);
-        }, 0));
+        // ÁP DỤNG NGAY các giá trị khởi tạo (Điểm gốc) vào Orb mà không chạy Theater
+        let p1Base = 0;
+        let p2Base = 0;
+        initEvents.forEach(e => {
+          if (e.targetPlayer === 'player1') p1Base += (lastResult?.playerValue || 0);
+          else p2Base += (lastResult?.aiValue || 0);
+        });
+        setOrbP1Score(p1Base);
+        setOrbP2Score(p2Base);
         
-        if (points >= 50) updateQuestProgress('q2', 1);
-
-        if (currentTurn === 6) {
-          addTimer(setTimeout(() => setShowParticles(true), 0));
-          playSound('combo');
+        // Bắt đầu chuỗi sự kiện kỹ năng
+        if (skillEvents.length === 0) {
+          // Nếu không có kỹ năng nào, kết thúc sớm sau khi hiện điểm gốc
+          addTimer(setTimeout(() => {
+             setProcessing(false);
+             setShowResultModal(true);
+             isAnimatingRef.current = false;
+             setIsAnimatingEvents(false);
+             setDisplayP1Score(player1Score + (lastResult?.playerPointsEarned || 0));
+             setDisplayP2Score(player2Score + (lastResult?.aiPointsEarned || 0));
+          }, 1500));
         }
-      } else if (lastResult.winner === 'ai') {
-        playSound('loss');
-        // AI Teases
-        addTimer(setTimeout(() => sendEmote(2, 'laugh'), 500));
-      }
+      }, 3000));
 
-      // Cleanup attack animation after 3.5s
-      addTimer(setTimeout(() => setAttackAnimation(null), 3500));
+      // Tính toán delta cho các sự kiện kỹ năng
+      const skillDeltas = skillEvents.map(event => {
+        let p1Delta = 0, p2Delta = 0;
+        const p1SkillEvents = skillEvents.filter(e => e.targetPlayer === 'player1' || (e.displaySide === 'player1'));
+        const p2SkillEvents = skillEvents.filter(e => e.targetPlayer === 'player2' || (e.displaySide === 'player2'));
+
+        if (event.targetPlayer === 'player1' || p1SkillEvents.includes(event)) {
+          const remainingP1 = p1SkillEvents.length - p1SkillEvents.indexOf(event);
+          if (remainingP1 > 0) {
+            const p1TotalToDistribute = (lastResult?.playerPointsEarned || 0) - (lastResult?.playerValue || 0);
+            p1Delta = Math.ceil(p1TotalToDistribute / remainingP1);
+          }
+        }
+        if (event.targetPlayer === 'player2' || p2SkillEvents.includes(event)) {
+          const remainingP2 = p2SkillEvents.length - p2SkillEvents.indexOf(event);
+          if (remainingP2 > 0) {
+            const p2TotalToDistribute = (lastResult?.aiPointsEarned || 0) - (lastResult?.aiValue || 0);
+            p2Delta = Math.ceil(p2TotalToDistribute / remainingP2);
+          }
+        }
+        return { p1Delta, p2Delta };
+      });
+
+      let delay = 3500;
+      skillEvents.forEach((event, index) => {
+        addTimer(setTimeout(() => {
+          if (!event) return;
+          setCurrentEventIndex(index);
+          
+          const { p1Delta, p2Delta } = skillDeltas[index];
+          if (p1Delta !== 0) {
+            orbIdCounter.current++;
+            setOrbP1Delta({ id: orbIdCounter.current, val: p1Delta });
+            setOrbP1Score(prev => (prev || 0) + p1Delta);
+          }
+          if (p2Delta !== 0) {
+            orbIdCounter.current++;
+            setOrbP2Delta({ id: orbIdCounter.current, val: p2Delta });
+            setOrbP2Score(prev => (prev || 0) + p2Delta);
+          }
+          
+          // Sound/Shake effects
+          if (!isEco) {
+            if (['SKILL_ACTIVATED', 'MULTIPLIER_HIT', 'GLOBAL_EFFECT'].includes(event.type)) {
+               playSound(event.type === 'MULTIPLIER_HIT' ? 'combo' : 'upgrade');
+               triggerShake(150);
+            } else if (event.type === 'NEUTRALIZED') {
+               playSound('loss');
+               triggerShake(80);
+            }
+          } else {
+            if (['SKILL_ACTIVATED', 'MULTIPLIER_HIT', 'GLOBAL_EFFECT'].includes(event.type)) playSound('combo');
+          }
+
+          // Kết thúc chuỗi sự kiện
+          if (index === skillEvents.length - 1) {
+            addTimer(setTimeout(() => {
+              setDisplayP1Score(player1Score + (lastResult?.playerPointsEarned || 0));
+              setDisplayP2Score(player2Score + (lastResult?.aiPointsEarned || 0));
+              setIsAnimatingEvents(false);
+              
+              addTimer(setTimeout(() => {
+                setOrbP1Score(null);
+                setOrbP2Score(null);
+                setProcessing(false);
+                setShowResultModal(true);
+                isAnimatingRef.current = false;
+              }, 800));
+            }, 1800));
+          }
+        }, delay));
+
+        const durationMap: Record<string, number> = isEco ? {
+          'SKILL_ACTIVATED': 1200, 'MULTIPLIER_HIT': 1500, 'GLOBAL_EFFECT': 1500, 'NEUTRALIZED': 1000, 'POOL_TRANSFER': 800, 'VALUE_MODIFIED': 800
+        } : {
+          'SKILL_ACTIVATED': 3000, 'MULTIPLIER_HIT': 3500, 'GLOBAL_EFFECT': 4000, 'NEUTRALIZED': 2500, 'POOL_TRANSFER': 2000, 'VALUE_MODIFIED': 1800
+        };
+        delay += (durationMap[event.type] || 2000) + (isEco ? 400 : 800);
+      });
+
+      if (lastBattleEvents.length > 0 && skillEvents.length === 0) {
+        // Đã xử lý ở trên
+      }
     }
-  }, [phase, lastResult, currentTurn, playSound, updateQuestProgress, updateAchievementProgress, triggerShake, setProcessing, sendEmote]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, lastBattleEvents, lastResult, player1Score, player2Score, playSound, triggerShake, setProcessing, currentTurn, isEco]);
 
   // Timer logic
   useEffect(() => {
-    if ((phase === 'player1_placing' || phase === 'player2_placing') && !isScreenHidden && timeLeft > 0 && !isTutorial) {
+    if ((phase === 'player1_placing' || phase === 'player2_placing') && !isScreenHidden && timeLeft > 0 && !isTutorial && isVisible) {
       if (timeLeft <= 5) playSound('timer');
       const timerId = setInterval(() => tickTimer(), 1000);
       return () => clearInterval(timerId);
-    } else if ((phase === 'player1_placing' || phase === 'player2_placing') && !isScreenHidden && timeLeft === 0 && !isSubmittingRef.current && !isTutorial) {
+    } else if ((phase === 'player1_placing' || phase === 'player2_placing') && !isScreenHidden && timeLeft === 0 && !isSubmittingRef.current && !isTutorial && isVisible) {
       isSubmittingRef.current = true;
       setProcessing(true);
       submitTurn(true);
       addTimer(setTimeout(() => { isSubmittingRef.current = false; }, 2000));
     }
-  }, [phase, timeLeft, tickTimer, submitTurn, playSound, isScreenHidden, isTutorial, setProcessing]);
+  }, [phase, timeLeft, tickTimer, submitTurn, playSound, isScreenHidden, isTutorial, setProcessing, isVisible]);
 
   // Game Over logic
   useEffect(() => {
@@ -229,19 +337,11 @@ export const useGameLogic = () => {
       const clearT = setTimeout(() => setInspectedCard(null), 0);
       addTimer(clearT);
       
-      const timer = setTimeout(() => {
-        fadeOutSound('win', 500);
-        fadeOutSound('loss', 500);
-        setProcessing(false); // Unlock before moving to next turn
-        nextTurn();
-      }, 3500);
-      
       return () => {
-        clearTimeout(timer);
         clearTimeout(clearT);
       };
     }
-  }, [phase, nextTurn, fadeOutSound, setInspectedCard, setProcessing]);
+  }, [phase, setInspectedCard]);
 
   const currentTurnInfo = useMemo(() => TURN_INFO[Math.max(0, Math.min(currentTurn - 1, 5))], [currentTurn]);
   const slotsCount = currentTurnInfo.slotsCount;
@@ -256,9 +356,14 @@ export const useGameLogic = () => {
     [activePlayer, player1Hand, player2Hand]
   );
 
+
+
   const sensors = useSensors(
-    useSensor(PointerSensor, { 
-      activationConstraint: { distance: 8 } 
+    useSensor(MouseSensor, {
+      activationConstraint: { distance: 5 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 0, tolerance: 8 },
     })
   );
 
@@ -295,12 +400,23 @@ export const useGameLogic = () => {
   
   const handleCardDoubleClick = useCallback((cardId: string) => {
     if (isProcessing) return;
+    
+    // Kiểm tra xem thẻ đang ở trên tay hay trên bàn
+    const inSlotIdx = activeSlots.findIndex(c => c && c.id === cardId);
+    if (inSlotIdx !== -1) {
+      // Nếu ở trên bàn -> Thu hồi về tay
+      removeCard(inSlotIdx);
+      playSound('click');
+      return;
+    }
+
+    // Nếu ở trên tay -> Đưa lên bàn
     const firstEmptyIndex = activeSlots.findIndex(slot => slot === null);
     if (firstEmptyIndex !== -1) {
       placeCard(cardId, firstEmptyIndex);
       playSound('place');
     }
-  }, [activeSlots, placeCard, playSound, isProcessing]);
+  }, [activeSlots, placeCard, removeCard, playSound, isProcessing]);
 
   const lastTapRef = useRef<{ id: string; time: number } | null>(null);
 
@@ -346,11 +462,22 @@ export const useGameLogic = () => {
   const handleNextStage = useCallback(() => {
     if (gameMode === 'campaign' && currentStageId) {
       const nextId = currentStageId + 1;
-      // Check if next stage exists in campaignSlice (stages is in store)
-      startGameStore('campaign', 'medium', false);
+      
+      // Kiểm tra xem màn chơi tiếp theo có tồn tại không
+      const nextStage = useGameStore.getState().stages.find(s => s.id === nextId);
+      if (!nextStage) {
+        navigate('/campaign');
+        return;
+      }
+
+      // Cập nhật ID màn chơi vào cả 2 store TRƯỚC khi bắt đầu game
       useGameStore.getState().setCurrentStage(nextId);
+      usePlayerStore.getState().setCurrentStage?.(nextId);
+      
+      // Bắt đầu trận đấu mới
+      startGameStore('campaign', 'medium', false);
     }
-  }, [gameMode, currentStageId, startGameStore]);
+  }, [gameMode, currentStageId, startGameStore, navigate]);
 
   const handleGoToMap = useCallback(() => {
     surrenderGame();
@@ -363,14 +490,19 @@ export const useGameLogic = () => {
     submitTurn();
   }, [isProcessing, setProcessing, submitTurn]);
 
+  // LUỒNG DỮ LIỆU TRẢ VỀ CHO UI
   return {
     navigate, sensors, handleDragStart, handleDragEnd, handleCardInteraction, handleCardClick, handleCardDoubleClick,
     phase, currentTurn, timeLeft, player1Score, player2Score, activeHand, player1Slots, player2Slots, activeSlots, history, lastResult,
     skillMode, hasUsedMulligan, hasUsedWildcard, mulliganSelection, pendingWildcard, gameMode, activePlayer, isScreenHidden,
-    isTutorial, tutorialStep, difficulty, inspectedCard, activeId, activeCardData, isProcessing, activeEmote, attackAnimation, showResultModal,
+    isTutorial, tutorialStep, difficulty, inspectedCard, activeId, activeCardData, isProcessing, activeEmote, showResultModal,
     startGame: startGameStore, submitTurn: handleSubmit, nextTurn, removeCard, activateMulligan, activateWildcard, confirmMulligan, confirmWildcard, cancelSkill, surrenderGame, playAgain, setScreenHidden, setTutorialStep, setInspectedCard, sendEmote,
     activePoints, showParticles, setActivePoints, setShowParticles, shakeIntensity,
     displayError, liveResult, slotsCount, placedCards, playValid,
-    nextStage: handleNextStage, goToMap: handleGoToMap
+    nextStage: handleNextStage, goToMap: handleGoToMap,
+    displayP1Score, displayP2Score, currentEventIndex, isAnimatingEvents, lastBattleEvents, glowingCardId,
+    battleCountdown,
+    orbP1Score, orbP2Score, orbP1Delta, orbP2Delta,
+    currentStageId,
   };
 };

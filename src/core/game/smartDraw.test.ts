@@ -52,7 +52,7 @@ describe('smartDraw Logic Verification', () => {
         makeCard('7', 'number', 'normal', 'r3'),
     ];
 
-    const [newHand, _newRes] = smartDraw(hand, reserve, 0, 3); // After Turn 3
+    const [newHand] = smartDraw(hand, reserve, 0, 3); // After Turn 3
     
     const numCount = newHand.filter(c => c.type === 'number').length;
     const opCount = newHand.filter(c => c.type === 'operator').length;

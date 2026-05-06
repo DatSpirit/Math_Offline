@@ -1,3 +1,20 @@
+/* 🥛 SIGNATURE CREAM BACKGROUND FOR DECKS */
+.deck-cream-bg {
+  background-color: #fcf9f2;
+  background-image: 
+    radial-gradient(#e5e1d5 1px, transparent 1px);
+  background-size: 24px 24px;
+  position: relative;
+}
+
+.deck-cream-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.02) 0%, transparent 10%, transparent 90%, rgba(0,0,0,0.02) 100%);
+  pointer-events: none;
+}
+
 /**
  * DECKS PAGE: Cyber-Math Bento & HUD
  */
@@ -80,10 +97,58 @@
     100% { left: 200%; }
 }
 
-/* Card Rarity Glows */
-.glow-ur { box-shadow: 0 0 30px rgba(255, 184, 112, 0.3); border-color: rgba(255, 184, 112, 0.5) !important; }
-.glow-super { box-shadow: 0 0 25px rgba(0, 100, 147, 0.2); border-color: rgba(0, 100, 147, 0.3) !important; }
-.glow-rare { box-shadow: 0 0 20px rgba(62, 106, 0, 0.15); border-color: rgba(62, 106, 0, 0.2) !important; }
+/* Card Rarity Glows - Works with Selection Outline */
+.glow-ur { box-shadow: 0 0 40px rgba(255, 184, 112, 0.4); border-color: rgba(255, 184, 112, 0.6) !important; }
+.glow-super { box-shadow: 0 0 35px rgba(0, 100, 147, 0.3); border-color: rgba(0, 100, 147, 0.5) !important; }
+.glow-rare { box-shadow: 0 0 30px rgba(62, 106, 0, 0.2); border-color: rgba(62, 106, 0, 0.4) !important; }
+
+/* Enhanced Selection Border - High Visibility */
+.card-selected-ring {
+    position: absolute;
+    inset: 0;
+    border: 4px solid #fff;
+    border-radius: 32px;
+    z-index: 50;
+    pointer-events: none;
+    box-shadow: 0 0 0 4px var(--primary);
+    animation: selection-pulse 1.5s infinite ease-in-out;
+}
+
+@keyframes selection-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.02); }
+}
+
+/* Reward Button Glow */
+.reward-glow-pulse {
+    animation: reward-pulse 1.5s infinite alternate;
+}
+
+.red-glow-pulse {
+    animation: red-pulse 1.5s infinite alternate;
+}
+
+@keyframes reward-pulse {
+    from {
+        box-shadow: 0 0 5px #fbbf24, 0 0 10px #fbbf24;
+        filter: brightness(1);
+    }
+    to {
+        box-shadow: 0 0 20px #fbbf24, 0 0 30px #f59e0b;
+        filter: brightness(1.3);
+    }
+}
+
+@keyframes red-pulse {
+    from {
+        box-shadow: 0 0 5px #ef4444, 0 0 10px #ef4444;
+        filter: brightness(1);
+    }
+    to {
+        box-shadow: 0 0 20px #ef4444, 0 0 30px #dc2626;
+        filter: brightness(1.3);
+    }
+}
 
 /* Math Particles Decks */
 .math-particle-decks {

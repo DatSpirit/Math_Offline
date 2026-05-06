@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePlayerStore } from '../../store/playerStore';
 import type { AchievementCategory } from '../../types/player.types';
+import { CoinIcon } from '../shared/Icons';
 
 interface AchievementsModalProps {
   isOpen: boolean;
@@ -188,8 +189,9 @@ const AchievementsModal: React.FC<AchievementsModalProps> = ({ isOpen, onClose }
                           )}
 
                           {/* Reward */}
-                          <p className="text-[10px] font-black mt-1.5" style={{ color: '#d97706', opacity: ach.isUnlocked ? 1 : 0.5 }}>
-                            🪙 {(ach.reward || 0).toLocaleString()} Vàng
+                          <p className="text-[10px] font-black mt-1.5 flex items-center gap-1" style={{ color: '#d97706', opacity: ach.isUnlocked ? 1 : 0.5 }}>
+                            <CoinIcon size={12} className="text-amber-600" />
+                            {(ach.reward || 0).toLocaleString()} Vàng
                           </p>
 
                           {/* Unlocked date */}

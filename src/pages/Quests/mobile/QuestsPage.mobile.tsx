@@ -2,13 +2,15 @@
  * PAGE: Quests (Mobile Premium Bento)
  */
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useQuestsLogic } from '../../../hooks/useQuestsLogic';
 import type { Quest } from '../../../types/player.types';
 import { 
   CheckCircleIcon, TimerIcon, 
   ZapIcon, SparklesIcon, ShieldIcon, TrophyIcon
 } from '../../../components/shared/Icons';
+import RewardClaimModal from '../../../components/modals/RewardClaimModal.mobile';
+import { AnimatePresence } from 'framer-motion';
 import '../Quests.css';
 
 const MobileQuests: React.FC = () => {
@@ -68,7 +70,7 @@ const MobileQuests: React.FC = () => {
       </header>
 
       {/* Quest List Container */}
-      <div className="flex-1 overflow-y-auto px-5 py-6 custom-scrollbar space-y-4 pb-24">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2 pb-24 no-scrollbar">
          {q.quests.map((quest: Quest, i: number) => {
             const isCompleted = quest.current >= quest.goal;
             const progress = Math.min(quest.current / quest.goal, 1);
@@ -76,66 +78,61 @@ const MobileQuests: React.FC = () => {
             return (
               <motion.div 
                 key={quest.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className={`quest-card p-4 flex flex-col gap-5 border-2 ${isCompleted ? 'completed border-green-400' : ''}`}
+                className={`relative bg-white/80 backdrop-blur-sm rounded-2xl p-3 border-2 transition-all flex items-center gap-3 ${isCompleted ? 'border-green-400/50 bg-green-50/30' : 'border-white shadow-sm'}`}
               >
-                 <div className="flex justify-between items-start">
-                    <div className="flex gap-4 items-center">
-                       <div className={`size-12 rounded-xl flex items-center justify-center text-lg font-black italic border-2 border-white shadow-lg ${isCompleted ? 'bg-green-500 text-white' : 'bg-white text-primary/20'}`}>
-                          {isCompleted ? (
-                             <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ repeat: Infinity, duration: 2 }}>
-                                <CheckCircleIcon size={20} />
-                             </motion.div>
-                          ) : <span>{String(i + 1).padStart(2, '0')}</span>}
-                       </div>
-                       <div className="min-w-0 flex-1">
-                          <h4 className="text-sm font-black text-primary italic uppercase tracking-tighter leading-tight mb-1 truncate">{quest.title}</h4>
-                          <div className="flex items-center gap-1.5">
-                             <div className="size-5 bg-amber-400 rounded-md flex items-center justify-center text-white shadow-md">
-                                <ZapIcon size={10} fill="currentColor" />
-                             </div>
-                             <span className="text-[8px] font-black text-primary/40 uppercase tracking-widest">{quest.reward} Vàng</span>
-                          </div>
-                       </div>
-                    </div>
-                    
-                    <div className="text-right shrink-0">
-                       <span className={`text-sm font-black italic ${isCompleted ? 'text-green-600' : 'text-primary'}`}>
-                          {quest.current}<span className="text-primary/10 text-[10px]">/{quest.goal}</span>
+                 {/* Compact Icon/Index */}
+                 <div className={`size-10 rounded-xl flex items-center justify-center text-xs font-black italic shrink-0 border border-primary/5 ${isCompleted ? 'bg-green-500 text-white shadow-lg shadow-green-500/20' : 'bg-white text-primary/20 shadow-inner'}`}>
+                    {isCompleted ? (
+                       <CheckCircleIcon size={16} />
+                    ) : <span>{i + 1}</span>}
+                 </div>
+
+                 {/* Quest Info & Progress Combined */}
+                 <div className="flex-1 min-w-0 flex flex-col gap-1">
+                    <div className="flex justify-between items-center gap-2">
+                       <h4 className="text-[11px] font-black text-primary italic uppercase tracking-tighter truncate leading-none">{quest.title}</h4>
+                       <span className={`text-[10px] font-black italic shrink-0 ${isCompleted ? 'text-green-600' : 'text-primary/40'}`}>
+                          {quest.current}<span className="opacity-20">/{quest.goal}</span>
                        </span>
                     </div>
+
+                    {/* Compact Reward & Bar */}
+                    <div className="flex items-center gap-3">
+                       <div className="flex-1 bg-primary/5 h-1.5 rounded-full overflow-hidden border border-primary/5">
+                          <motion.div 
+                            initial={{ width: 0 }} 
+                            animate={{ width: `${progress * 100}%` }} 
+                            className={`h-full ${isCompleted ? 'bg-green-500' : 'bg-primary shadow-[0_0_8px_rgba(var(--primary-rgb),0.4)]'}`} 
+                          />
+                       </div>
+                       <div className="flex items-center gap-1 shrink-0 bg-amber-400/10 px-1.5 py-0.5 rounded-lg border border-amber-400/10">
+                          <ZapIcon size={8} className="text-amber-500" fill="currentColor" />
+                          <span className="text-[8px] font-black text-amber-600 uppercase tracking-tighter">+{quest.reward}</span>
+                       </div>
+                    </div>
                  </div>
 
-                 <div className="quest-progress-bar h-2">
-                    <motion.div initial={{ width: 0 }} animate={{ width: `${progress * 100}%` }} className="quest-progress-fill" />
-                 </div>
-
-                 <AnimatePresence mode="wait">
-                    {isCompleted && !quest.claimed && (
-                       <motion.button 
-                         key="claim-btn"
-                         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-                         whileTap={{ scale: 0.95 }}
-                         onClick={() => q.handleClaim(quest.id, quest.title)}
-                         className="w-full py-4 bg-green-500 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-green-500/30 border-2 border-green-400"
-                       >
-                          CLAIM REWARD
-                       </motion.button>
-                    )}
-
-                    {quest.claimed && (
-                       <motion.div 
-                         key="claimed-badge"
-                         initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                         className="flex items-center justify-center gap-2 py-3 bg-green-50/50 rounded-xl text-green-600 text-[8px] font-black uppercase tracking-[0.3em] border border-green-500/10"
-                       >
-                          <ShieldIcon size={12} />
-                          COMPLETED
-                       </motion.div>
-                    )}
-                 </AnimatePresence>
+                 {/* Claim Action - Small Overlay/Side Button */}
+                 {isCompleted && (
+                    <div className="shrink-0">
+                       {quest.claimed ? (
+                          <div className="size-8 bg-green-100 text-green-600 rounded-lg flex items-center justify-center border border-green-200">
+                             <ShieldIcon size={14} />
+                          </div>
+                       ) : (
+                          <motion.button 
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() => q.handleClaim(quest.id)}
+                            className="px-3 py-2 bg-green-500 text-white rounded-xl font-black text-[8px] uppercase tracking-wider shadow-lg shadow-green-500/20 active:brightness-90"
+                          >
+                             LẤY
+                          </motion.button>
+                       )}
+                    </div>
+                 )}
               </motion.div>
             );
          })}
@@ -156,6 +153,15 @@ const MobileQuests: React.FC = () => {
             </div>
          </div>
       </div>
+
+      <AnimatePresence>
+         {q.rewardModal?.isOpen && (
+            <RewardClaimModal 
+               rewards={q.rewardModal.rewards}
+               onComplete={() => q.setRewardModal(null)}
+            />
+         )}
+      </AnimatePresence>
     </div>
   );
 };

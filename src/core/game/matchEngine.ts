@@ -102,14 +102,12 @@ export function validatePlay(
     if (ops.length < 2) return { valid: false, message: 'Cần ít nhất 2 thẻ phép tính' };
   }
 
-  const placementErr = operatorPlacementError(played);
-  if (placementErr) return { valid: false, message: placementErr };
-
+  // evaluatePlay đã kiểm tra placement nội bộ — chỉ cần kiểm tra chia 0 và gọi 1 lần
   const expression = played.map(c => c.value).join('');
   if (/\/0(?!\.)/.test(expression)) return { valid: false, message: 'Không thể chia cho 0!' };
 
   const { value } = evaluatePlay(played, turn);
-  if (value === null) return { valid: false, message: 'Phép tính không hợp lệ' };
+  if (value === null) return { valid: false, message: 'Phép tính không hợp lệ hoặc sai vị trí' };
 
   return { valid: true, message: '' };
 }
@@ -169,31 +167,28 @@ export function computeTurnResult(
   if (pAbility?.specialEffect) allEffects.push(...pAbility.specialEffect);
   if (aAbility?.specialEffect) allEffects.push(...aAbility.specialEffect);
 
-  // Apply stealing/reduction effects to final points
-  if (pVal !== null && pVal % 2 !== 0 && playerCards.some(c => c.value === '1' && c.rarity !== 'normal')) {
-    aPoints = Math.floor(aPoints * 0.85);
-    allEffects.push('Độc Nhất: Giảm 15% điểm đối thủ');
-  }
-  if (aVal !== null && aVal % 2 !== 0 && aiCards.some(c => c.value === '1' && c.rarity !== 'normal')) {
-    pPoints = Math.floor(pPoints * 0.85);
-    allEffects.push('AI Độc Nhất: Giảm 15% điểm của bạn');
-  }
-
-  if (pVal !== null && aVal !== null) {
-    if (pVal > aVal && playerCards.some(c => c.value === '-' && c.rarity !== 'normal')) {
-        aPoints = Math.floor(aPoints * 0.8);
-        allEffects.push('Phá hoại: Đánh cắp 20% điểm đối thủ');
-    } else if (aVal > pVal && aiCards.some(c => c.value === '-' && c.rarity !== 'normal')) {
-        pPoints = Math.floor(pPoints * 0.8);
-        allEffects.push('AI Phá hoại: Bị đối thủ trừ 20% điểm');
-    }
-  }
+  // NOTE: Hiệu ứng thẻ 1 (vô hiệu toán tử) xử lý trong card1.ts pipeline.
+  // Hiệu ứng dấu - (Thanh Lọc) xử lý trong abilityEngine.ts qua opponentMultiplierMod.
 
   if (pAbility?.shouldEqualizePoints || aAbility?.shouldEqualizePoints) {
     const avg = Math.floor((pPoints + aPoints) / 2);
     pPoints = avg;
     aPoints = avg;
     allEffects.push('San sẻ: Điểm số đã được cân bằng!');
+  }
+
+  // Thẻ 2 UR: Cướp 50% điểm đối thủ
+  if (pAbility?.stealHalfFromOpponent) {
+    const stolen = Math.floor(aPoints * 0.5);
+    aPoints = Math.max(0, aPoints - stolen);
+    pPoints += stolen;
+    allEffects.push(`Phân Đôi UR: Cướp ${stolen} điểm từ đối thủ!`);
+  }
+  if (aAbility?.stealHalfFromOpponent) {
+    const stolen = Math.floor(pPoints * 0.5);
+    pPoints = Math.max(0, pPoints - stolen);
+    aPoints += stolen;
+    allEffects.push(`AI Phân Đôi UR: Bị đối thủ cướp ${stolen} điểm!`);
   }
 
   const winner = pPoints > aPoints ? 'player' : pPoints < aPoints ? 'ai' : 'tie';
@@ -213,12 +208,13 @@ export function computeTurnResult(
     winner,
     playerPointsEarned: pPoints,
     aiPointsEarned: aPoints,
+    events: [],
     specialEffect: allEffects.length > 0 ? allEffects.join(' • ') : undefined,
     isCritical: turn >= 4 && (
       (pPoints >= aPoints * 3 && pPoints > 0) || 
       (aPoints >= pPoints * 3 && aPoints > 0)
     ),
-    attacker: pPoints > aPoints ? 'player' : aPoints > pPoints ? 'ai' : null
+    attacker: winner === 'player' ? 'player' : winner === 'ai' ? 'ai' : null
   };
 }
 
@@ -281,6 +277,16 @@ export function getAIPlay(
   let bestPlay: GameCard[] = [];
   let bestScore = -1;
 
+  // Cache expression → value để tránh gọi mathjs.evaluate trùng lặp
+  const evalCache = new Map<string, number | null>();
+  function cachedEval(cards: GameCard[]): number | null {
+    const key = cards.map(c => c.value).join('');
+    if (evalCache.has(key)) return evalCache.get(key)!;
+    const { value } = evaluatePlay(cards, turn);
+    evalCache.set(key, value);
+    return value;
+  }
+
   // Lấy các tổ hợp Số và Dấu phù hợp
   const numCombos = combinations(nums, turn - reqOps);
   const opCombos = combinations(ops, reqOps);
@@ -291,18 +297,14 @@ export function getAIPlay(
       const perms = permutations(combined);
       
       for (const p of perms) {
-        const { value } = evaluatePlay(p, turn);
+        const value = cachedEval(p);
         if (value !== null) {
           let strategicScore = value;
           
           // Campaign Scripting: Try to hit targetScore
           if (targetScore && targetScore > 0) {
-            // How close is this value to our target for this turn?
-            // (Distribute targetScore over 6 turns, roughly)
             const turnTarget = targetScore / 6; 
             const diffFromTarget = Math.abs(value - turnTarget);
-            
-            // We want a small diff, so higher score for smaller diff
             strategicScore = 1000 - diffFromTarget;
           } else {
             // Normal competitive logic

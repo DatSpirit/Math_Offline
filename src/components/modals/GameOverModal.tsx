@@ -4,7 +4,6 @@ import { useGameStore } from '../../store/gameStore';
 import type { TurnResult } from '../../types/game';
 import { fmtExpression, fmtResult } from '../../core/game/matchEngine';
 import { 
-  Coins, 
   Flame, 
   Star, 
   TrendingUp, 
@@ -13,8 +12,10 @@ import {
   RotateCcw,
   Sparkles 
 } from 'lucide-react';
+import { CoinIcon, GemIcon } from '../shared/Icons';
 import './GameOverModal.css';
 import RewardClaimModal from './RewardClaimModal';
+import RewardClaimModalMobile from './RewardClaimModal.mobile';
 
 interface GameOverProps {
   history: TurnResult[];
@@ -24,10 +25,11 @@ interface GameOverProps {
   onHome: () => void;
   onNextStage?: () => void;
   onMap?: () => void;
+  isMobile?: boolean;
 }
 
 const GameOver: React.FC<GameOverProps> = ({ 
-  history, playerScore, aiScore, onRematch, onHome, onNextStage, onMap 
+  history, playerScore, aiScore, onRematch, onHome, onNextStage, onMap, isMobile
 }) => {
   const winner = playerScore > aiScore ? 'player' : playerScore < aiScore ? 'ai' : 'tie';
   const lastMatchRewards = useGameStore(s => s.lastMatchRewards);
@@ -123,22 +125,22 @@ const GameOver: React.FC<GameOverProps> = ({
           {/* Rewards Summary */}
           {!isPassPlay && lastMatchRewards && (
               <div className="go-rewards">
-                  <div className="go-reward-item">
-                      <span className="go-reward-label">Vàng</span>
-                      <span className="go-reward-val">
-                          <Coins size={18} className="text-amber-500" />
-                          +{lastMatchRewards.coins.toLocaleString()}
-                      </span>
-                  </div>
-                  {gems > 0 && (
-                    <div className="go-reward-item">
-                        <span className="go-reward-label">Kim Cương</span>
-                        <span className="go-reward-val">
-                            <Zap size={18} className="text-blue-500" />
-                            +{gems}
-                        </span>
-                    </div>
-                  )}
+                   <div className="go-reward-item">
+                       <span className="go-reward-label">Vàng</span>
+                       <span className="go-reward-val flex items-center gap-1">
+                           <CoinIcon size={18} className="text-amber-500" />
+                           +{lastMatchRewards.coins.toLocaleString()}
+                       </span>
+                   </div>
+                   {gems > 0 && (
+                     <div className="go-reward-item">
+                         <span className="go-reward-label">Kim Cương</span>
+                         <span className="go-reward-val flex items-center gap-1">
+                             <GemIcon size={18} className="text-sky-500" />
+                             +{gems}
+                         </span>
+                     </div>
+                   )}
                   {pack && (
                     <div className="rc-pack-preview flex flex-col items-center gap-1 opacity-60">
                         <span className="go-reward-label">Gói Bài</span>
@@ -286,17 +288,31 @@ const GameOver: React.FC<GameOverProps> = ({
 
       <AnimatePresence>
         {isClaiming && lastMatchRewards && (
-            <RewardClaimModal 
-                rewards={{
-                    coins: lastMatchRewards.coins,
-                    gems: lastMatchRewards.gems || 0,
-                    cards: lastMatchRewards.cards
-                }}
-                onComplete={() => {
-                    setIsClaiming(false);
-                    if (pendingAction) pendingAction();
-                }}
-            />
+            isMobile ? (
+              <RewardClaimModalMobile 
+                  rewards={{
+                      coins: lastMatchRewards.coins,
+                      gems: lastMatchRewards.gems || 0,
+                      cards: lastMatchRewards.cards
+                  }}
+                  onComplete={() => {
+                      setIsClaiming(false);
+                      if (pendingAction) pendingAction();
+                  }}
+              />
+            ) : (
+              <RewardClaimModal 
+                  rewards={{
+                      coins: lastMatchRewards.coins,
+                      gems: lastMatchRewards.gems || 0,
+                      cards: lastMatchRewards.cards
+                  }}
+                  onComplete={() => {
+                      setIsClaiming(false);
+                      if (pendingAction) pendingAction();
+                  }}
+              />
+            )
         )}
       </AnimatePresence>
     </>

@@ -96,3 +96,29 @@
 .hud-score-text {
   text-shadow: 0 4px 12px rgba(139, 80, 0, 0.15);
 }
+/* 📱 RESPONSIVE HEIGHT FIXES FOR MOBILE */
+/* 📱 TỐI ƯU HÓA CHIỀU CAO CHO DI ĐỘNG (HEIGHT RESPONSIVE) */
+
+/* Màn hình trung bình (iPhone Pro, v.v.) - Giảm bớt các khoảng trống thừa */
+@media (max-height: 750px) {
+  .battle-arena { gap: 0.5rem !important; }
+  .slots-container { gap: 0.25rem !important; }
+  .arena-score-box { padding: 0.25rem 0.75rem !important; margin: 0 !important; }
+  footer .hud-glass { padding: 0.75rem !important; }
+  /* Điều chỉnh lại spacing Tailwind khi bị thu hẹp */
+  footer .space-y-6 { --tw-space-y-reverse: 0; margin-top: calc(0.5rem * calc(1 - 0)); margin-bottom: calc(0.5rem * 0); }
+}
+
+/* Màn hình ngắn (iPhone SE, các dòng máy cũ) - Ép chặt giao diện */
+@media (max-height: 680px) {
+  .battle-arena { padding-top: 0 !important; }
+  .hud-glass { padding: 0.25rem 0.5rem !important; }
+  .arena-divider { margin: 0.1rem 0 !important; }
+  header, section { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+}
+
+/* Màn hình cực ngắn - Thu nhỏ tỉ lệ thẻ bài để không bị tràn */
+@media (max-height: 600px) {
+  .math-card--in-game { transform: scale(0.7) !important; }
+  .arena-slot { width: 60px !important; height: 90px !important; }
+}

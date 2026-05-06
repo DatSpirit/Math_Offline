@@ -4,7 +4,7 @@ import { GACHA_CARD_POOL, GACHA_PACK_CONFIG, type GachaTemplate } from '../../da
 /**
  * Gacha Service to generate cards based on pack type
  */
-export const generatePackCards = (packId: string, count: number = 10): GachaTemplate[] => {
+export const generatePackCards = (packId: string, count: number = 10, mathBonus: number = 1): GachaTemplate[] => {
   const result: GachaTemplate[] = [];
   const config = GACHA_PACK_CONFIG[packId as keyof typeof GACHA_PACK_CONFIG] || GACHA_PACK_CONFIG.pack_standard;
 
@@ -12,9 +12,13 @@ export const generatePackCards = (packId: string, count: number = 10): GachaTemp
     let rarity: Rarity = 'rare'; 
     const rand = Math.random() * 100;
 
-    if (rand < config.ultra) {
+    // Apply math bonus to thresholds (higher threshold = better chance for high rarity)
+    const ultraThreshold = config.ultra * mathBonus;
+    const superThreshold = config.super ? config.super * mathBonus : 0;
+
+    if (rand < ultraThreshold) {
       rarity = 'ultra';
-    } else if (config.super && rand < config.super) {
+    } else if (superThreshold && rand < superThreshold) {
       rarity = 'super';
     } else {
       rarity = 'rare';

@@ -11,6 +11,7 @@ export interface CollectionCard {
   abilityDesc?: string;
   activationCond?: string;
   evoPoints?: number;
+  redStars?: number;
 }
 
 export interface Quest {

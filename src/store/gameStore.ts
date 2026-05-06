@@ -65,6 +65,18 @@ export const useGameStore = create<GameState>((set, get) => ({
   activeEmote: null,
   /** Danh sách các thẻ bài đã được sử dụng trong suốt trận đấu (để tính Mastery) */
   usedCards: [],
+
+  // --- Trạng thái mở rộng cho Battle Engine v2.5 ---
+  /** Danh sách sự kiện diễn ra trong lượt gần nhất để UI Theater trình diễn */
+  lastBattleEvents: [],
+  /** Kho điểm tích lũy của Người chơi 1 (từ thẻ số 9) */
+  player1PoolPoints: 0,
+  /** Kho điểm tích lũy của Người chơi 2 (AI) */
+  player2PoolPoints: 0,
+  /** % Thưởng cộng dồn hiện tại của Người chơi 1 (từ thẻ số 8) */
+  player1ActiveBonuses: 0,
+  /** % Thưởng cộng dồn hiện tại của Người chơi 2 (AI) */
+  player2ActiveBonuses: 0,
   
   // --- Tích hợp các Slice logic trận đấu ---
   /** Logic liên quan đến ghép trận và kết quả */

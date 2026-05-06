@@ -7,7 +7,7 @@ import ProfileSettingsModal from '../modals/ProfileSettingsModal';
 
 const MobileHeader: React.FC = () => {
   const { user } = useAuthStore();
-  const { level, coins, isMuted, toggleMute } = usePlayerStore();
+  const { level, coins, redAscensionBooks, isMuted, toggleMute } = usePlayerStore();
   const { playSound } = useSound();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
@@ -34,6 +34,11 @@ const MobileHeader: React.FC = () => {
         <div className="flex items-center gap-2 bg-primary/5 px-3 py-1.5 rounded-xl border border-primary/10 shadow-sm">
           <CoinIcon size={14} className="text-yellow-500" />
           <span className="text-xs font-black text-primary">{(coins || 0).toLocaleString()}</span>
+        </div>
+
+        <div className="flex items-center gap-2 bg-red-500/5 px-3 py-1.5 rounded-xl border border-red-500/10 shadow-sm">
+          <span className="text-[14px]">📜</span>
+          <span className="text-xs font-black text-red-600">{(redAscensionBooks || 0).toLocaleString()}</span>
         </div>
 
         <div className="flex items-center gap-1">

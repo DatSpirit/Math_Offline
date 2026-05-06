@@ -13,6 +13,9 @@ export interface ShopItem {
   rewardValue: number | ShopPackReward;
   color: string;
   icon: string;
+  tag?: string;
+  originalPrice?: number;
+  dailyLimit?: number;
 }
 
 export interface Transaction {

@@ -32,11 +32,7 @@ export const ACHIEVEMENTS_DATA: Achievement[] = [
     description: 'Thắng 5 trận liên tiếp.',
     category: 'combat',  rarity: 'silver',  goal: 5,  progress: 0, isUnlocked: false, reward: 4000,
   },
-  {
-    id: 'perfect_round', title: 'Biểu Thức Hoàn Hảo',      emoji: '✨',
-    description: 'Ghi được kết quả cao nhất trong 1 lượt đấu.',
-    category: 'combat',  rarity: 'silver',  goal: 1,  progress: 0, isUnlocked: false, reward: 2000,
-  },
+
   // ── Collection ──
   {
     id: 'first_pack',    title: 'Nhà Sưu Tập Tập Sự',     emoji: '🎁',
@@ -58,39 +54,8 @@ export const ACHIEVEMENTS_DATA: Achievement[] = [
     description: 'Sở hữu 20 loại thẻ khác nhau trong bộ sưu tập.',
     category: 'collection', rarity: 'silver', goal: 20, progress: 0, isUnlocked: false, reward: 3000,
   },
-  // ── Social ──
-  {
-    id: 'first_friend',  title: 'Có Người Đồng Hành',       emoji: '🤝',
-    description: 'Kết bạn với người chơi đầu tiên.',
-    category: 'social',  rarity: 'bronze',  goal: 1,  progress: 0, isUnlocked: false, reward: 500,
-  },
-  {
-    id: 'friends_3',     title: 'Người Bạn Quốc Dân',       emoji: '👥',
-    description: 'Kết bạn với 3 người chơi.',
-    category: 'social',  rarity: 'bronze',  goal: 3,  progress: 0, isUnlocked: false, reward: 1200,
-  },
-  {
-    id: 'pvp_first',     title: 'Chiến Binh PvP',            emoji: '🌐',
-    description: 'Tham gia trận Online PvP đầu tiên.',
-    category: 'social',  rarity: 'bronze',  goal: 1,  progress: 0, isUnlocked: false, reward: 800,
-  },
-  // ── Economy ──
-  {
-    id: 'coins_1000',    title: 'Tiền Bạc Rủng Rỉnh',        emoji: '🪙',
-    description: 'Tích lũy 1,000 Vàng.',
-    category: 'economy', rarity: 'bronze',  goal: 1000,  progress: 0, isUnlocked: false, reward: 200,
-  },
-  {
-    id: 'coins_10000',   title: 'Đại Thương Gia',             emoji: '💰',
-    description: 'Tích lũy 10,000 Vàng.',
-    category: 'economy', rarity: 'silver',  goal: 10000, progress: 0, isUnlocked: false, reward: 1000,
-  },
-  {
-    id: 'first_gem',     title: 'Đá Quý Đầu Tiên',            emoji: '💎',
-    description: 'Sở hữu viên Kim Cương đầu tiên.',
-    category: 'economy', rarity: 'bronze',  goal: 1,     progress: 0, isUnlocked: false, reward: 500,
-  },
-  // ── Mastery ──
+
+  // ── Mastery (Cấp độ tài khoản) ──
   {
     id: 'level_5',       title: 'Học Viên Siêng Năng',        emoji: '📖',
     description: 'Đạt cấp độ 5.',
@@ -101,9 +66,67 @@ export const ACHIEVEMENTS_DATA: Achievement[] = [
     description: 'Đạt cấp độ 10.',
     category: 'mastery', rarity: 'silver',  goal: 10, progress: 0, isUnlocked: false, reward: 4000,
   },
+
+  // ── Mastery (Cấp độ tài khoản) ──
   {
-    id: 'mulligan_used', title: 'Chiến Thuật Gia',             emoji: '🔄',
-    description: 'Sử dụng kỹ năng Mulligan lần đầu tiên.',
-    category: 'mastery', rarity: 'bronze',  goal: 1,  progress: 0, isUnlocked: false, reward: 300,
+    id: 'level_5',       title: 'Học Viên Siêng Năng',        emoji: '📖',
+    description: 'Đạt cấp độ 5.',
+    category: 'mastery', rarity: 'bronze',  goal: 5,  progress: 0, isUnlocked: false, reward: 1500,
   },
+  {
+    id: 'level_10',      title: 'Thủ Lĩnh Khoa Học',          emoji: '🔬',
+    description: 'Đạt cấp độ 10.',
+    category: 'mastery', rarity: 'silver',  goal: 10, progress: 0, isUnlocked: false, reward: 4000,
+  },
+
+  // ── Economy ──
+  {
+    id: 'coins_10000',   title: 'Đại Thương Gia',             emoji: '💰',
+    description: 'Tích lũy 10,000 Vàng.',
+    category: 'economy', rarity: 'silver',  goal: 10000, progress: 0, isUnlocked: false, reward: 1000,
+  },
+  {
+    id: 'coins_50000',   title: 'Triệu Phú Toán Học',         emoji: '💎',
+    description: 'Tích lũy 50,000 Vàng.',
+    category: 'economy', rarity: 'gold',    goal: 50000, progress: 0, isUnlocked: false, reward: 5000,
+  },
+  {
+    id: 'first_gem',     title: 'Đá Quý Đầu Tiên',            emoji: '💎',
+    description: 'Sở hữu viên Kim Cương đầu tiên.',
+    category: 'economy', rarity: 'bronze',  goal: 1,     progress: 0, isUnlocked: false, reward: 500,
+  },
+
+  // ── Epic Milestones ──
+  {
+    id: 'win_100',       title: 'Vua Chiến Trận',             emoji: '👑',
+    description: 'Thắng 100 trận tổng cộng.',
+    category: 'combat',  rarity: 'gold',    goal: 100, progress: 0, isUnlocked: false, reward: 15000,
+  },
+  {
+    id: 'streak_10',     title: 'Thần Thánh',                emoji: '⚡',
+    description: 'Thắng 10 trận liên tiếp.',
+    category: 'combat',  rarity: 'gold',    goal: 10,  progress: 0, isUnlocked: false, reward: 10000,
+  },
+  {
+    id: 'level_20',      title: 'Giáo Sư Ưu Tú',              emoji: '🎓',
+    description: 'Đạt cấp độ 20.',
+    category: 'mastery', rarity: 'gold',    goal: 20,  progress: 0, isUnlocked: false, reward: 10000,
+  },
+  {
+    id: 'level_50',      title: 'Đại Hiền Triết',             emoji: '🧙',
+    description: 'Đạt cấp độ 50.',
+    category: 'mastery', rarity: 'gold',    goal: 50,  progress: 0, isUnlocked: false, reward: 50000,
+  }
+];
+
+/**
+ * Định nghĩa các cột mốc thông thạo cho từng lá bài (Card Mastery Milestones).
+ * Hệ thống này được dùng chung cho cả bản Desktop và Mobile.
+ */
+export const MASTERY_MILESTONES = [
+  { level: 1, requirement: 10,  rewards: { coins: 1000,  gems: 10 } },
+  { level: 2, requirement: 20,  rewards: { coins: 2500,  gems: 25 } },
+  { level: 3, requirement: 50,  rewards: { coins: 7500,  gems: 75 } },
+  { level: 4, requirement: 100, rewards: { coins: 20000, gems: 200 } },
+  { level: 5, requirement: 200, rewards: { coins: 50000, gems: 500 } },
 ];

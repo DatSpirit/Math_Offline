@@ -3,10 +3,11 @@
  */
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { DndContext, DragOverlay } from '@dnd-kit/core';
-import { Bot, Flag, RefreshCw, Zap, Settings } from 'lucide-react';
+import { DndContext, DragOverlay, closestCorners } from '@dnd-kit/core';
+import { Bot, Flag, RefreshCw, Zap, Settings, X, Star } from 'lucide-react';
 import { useGameLogic } from '../../../hooks/useGameLogic';
 import Card from '../../../components/shared/Card';
+import DraggableCard from '../../../components/shared/DraggableCard';
 import BattleArena from '../../../components/game/BattleArena';
 import DetailedHistory from '../../../components/game/DetailedHistory';
 import RoundResult from '../../../components/modals/RoundResultModal';
@@ -15,193 +16,229 @@ import TutorialOverlay from '../../../components/game/TutorialOverlay';
 import PlayerSwitchOverlay from '../../../components/feedback/PlayerSwitchOverlay';
 import FloatingPoints from '../../../components/feedback/FloatingPoints';
 import ComboParticles from '../../../components/feedback/ComboParticles';
-import AttackEffect from '../../../components/feedback/AttackEffect';
 import { EmotePicker, EmoteDisplay } from '../../../components/game/EmoteSystem';
 import { useAuthStore } from '../../../store/authStore';
 import RulesModal from '../../../components/modals/RulesModal';
+import BattleEventTheater from '../../../components/feedback/BattleEventTheater';
+import { resolveAbilityDesc } from '../../../data/cardMetadata';
+import { useUIStore } from '../../../store/uiStore';
+import { usePlayerStore } from '../../../store/playerStore';
+import { usePerformance } from '../../../hooks/usePerformance';
 import '../Game.css';
 
 const DesktopGamePage: React.FC = () => {
   const g = useGameLogic();
+  const { performanceMode } = usePlayerStore();
+  const { isEco, isUltra } = usePerformance();
   const { user } = useAuthStore();
+  const { showConfirm } = useUIStore();
   const [isRulesOpen, setIsRulesOpen] = React.useState(false);
 
   const player1Name = user?.name || 'BẠN';
   const player2Name = g.gameMode === 'pass_play' ? 'ĐỐI THỦ' : 'MÁY (AI)';
 
   return (
-    <DndContext sensors={g.sensors} onDragEnd={g.handleDragEnd}>
+    <DndContext 
+      sensors={g.sensors} 
+      onDragStart={g.handleDragStart}
+      onDragEnd={g.handleDragEnd}
+      collisionDetection={closestCorners}
+    >
       <div
         className={`min-h-screen w-full relative font-body flex flex-col items-center bg-background text-on-surface overflow-hidden ${g.shakeIntensity > 0 ? `shake-${g.shakeIntensity}` : ''}`}
       >
         {/* Math Particle Background */}
-        <div className="fixed inset-0 overflow-hidden pointer-events-none opacity-10">
-          {[
-            { char: '+', top: '10%', left: '5%', size: 'text-6xl', duration: 8 },
-            { char: '÷', top: '40%', left: '15%', size: 'text-4xl', duration: 5 },
-            { char: '×', top: '70%', left: '8%', size: 'text-8xl', duration: 12 },
-            { char: '-', top: '15%', right: '10%', size: 'text-5xl', duration: 7 },
-          ].map((p, i) => (
-            <motion.div
-              key={i}
-              className={`absolute font-black text-primary ${p.size}`}
-              style={{ top: p.top, left: p.left, right: p.right }}
-              animate={{ y: [0, -20, 0] }}
-              transition={{ duration: p.duration, repeat: Infinity, ease: "easeInOut" }}
-            >
-              {p.char}
-            </motion.div>
-          ))}
+        {performanceMode !== 'ECO' && (
+          <div className="fixed inset-0 overflow-hidden pointer-events-none opacity-10">
+            {[
+              { char: '+', top: '10%', left: '5%', size: 'text-6xl', duration: 8 },
+              { char: '÷', top: '40%', left: '15%', size: 'text-4xl', duration: 5 },
+              { char: '×', top: '70%', left: '8%', size: 'text-8xl', duration: 12 },
+              { char: '-', top: '15%', right: '10%', size: 'text-5xl', duration: 7 },
+            ].map((p, i) => (
+              <motion.div
+                key={i}
+                className={`absolute font-black text-primary ${p.size}`}
+                style={{ top: p.top, left: p.left, right: p.right }}
+                animate={{ y: [0, -20, 0] }}
+                transition={{ duration: p.duration, repeat: Infinity, ease: "easeInOut" }}
+              >
+                {p.char}
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {/* ── Top HUD Navigation (Shifted right to clear sidebar) ── */}
+        <div className="absolute top-5 left-36 z-40 flex gap-3">
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => {
+              showConfirm('Bạn có muốn thoát trận không?', () => {
+                g.surrenderGame();
+                g.navigate('/');
+              });
+            }}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-white border border-red-100 text-red-600 shadow-xl shadow-red-500/5 hover:bg-red-50 transition-all"
+          >
+            <Flag size={12} /> Đầu Hàng
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setIsRulesOpen(true)}
+            className="w-10 h-10 rounded-xl hud-glass flex items-center justify-center text-primary font-black text-lg shadow-xl border border-primary/10 transition-all"
+          >
+            ?
+          </motion.button>
         </div>
 
-        {/* ── Top HUD Navigation ── */}
-        <header className="w-full max-w-7xl flex items-center justify-between px-8 py-6 z-40">
-          <div className="flex gap-4">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => {
-                if (confirm('Bạn có muốn thoát trận không?')) {
-                  g.surrenderGame();
-                  g.navigate('/');
-                }
-              }}
-              className="flex items-center gap-2 px-6 py-3 rounded-full text-xs font-black uppercase tracking-widest bg-white border border-red-100 text-red-600 shadow-lg shadow-red-500/5 hover:bg-red-50 transition-all"
-            >
-              <Flag size={14} /> Đầu Hàng
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setIsRulesOpen(true)}
-              className="w-12 h-12 rounded-full hud-glass flex items-center justify-center text-primary font-black text-xl shadow-inner border border-primary/10 transition-all"
-            >
-              ?
-            </motion.button>
+        <div className="absolute top-5 right-6 z-40">
+          <div className="px-5 py-2 hud-glass rounded-xl border border-primary/20 flex items-center gap-3 shadow-xl">
+            <span className={`w-2 h-2 rounded-full bg-secondary ${g.isProcessing ? 'animate-pulse' : ''}`}></span>
+            <span className="text-[9px] font-black uppercase tracking-widest text-primary/60">
+              {g.gameMode === 'pass_play' ? '👥 ĐỐI KHÁNG TRỰC TIẾP' : `🤖 ĐẤU VỚI AI (${g.difficulty.toUpperCase()})`}
+            </span>
           </div>
+        </div>
 
-          <div className="flex items-center gap-3">
-            <div className="px-6 py-2 hud-glass rounded-full border border-primary/20 flex items-center gap-3">
-              <span className={`w-2 h-2 rounded-full bg-secondary ${g.isProcessing ? 'animate-pulse' : ''}`}></span>
-              <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">
-                {g.gameMode === 'pass_play' ? '👥 ĐỐI KHÁNG TRỰC TIẾP' : `🤖 ĐẤU VỚI AI (${g.difficulty.toUpperCase()})`}
-              </span>
-            </div>
-          </div>
-        </header>
+        {/* Floating Emote Picker (Vertical HUD style - Shifted right) */}
+        <div className="fixed left-36 top-1/2 -translate-y-1/2 z-50">
+          <EmotePicker className="flex-col shadow-2xl" />
+        </div>
 
         <RulesModal isOpen={isRulesOpen} onClose={() => setIsRulesOpen(false)} />
 
         {/* ── Main Battle Stage ── */}
-        <main className="w-full max-w-7xl flex-1 flex gap-8 px-8 pb-8 overflow-hidden relative z-10">
+        <main className="w-full flex-1 flex justify-between gap-4 px-2 md:px-6 pb-6 overflow-hidden relative z-10">
           
-          {/* Left: Strategic Zone */}
-          <div className="flex-1 flex flex-col gap-6 min-w-0">
-            
-            {/* Spaceship HUD Scoreboard */}
-            <div className="hud-glass rounded-[32px] p-1 flex items-center justify-between relative overflow-hidden border-2 border-white/50 spaceship-hud shadow-xl max-h-28">
+          {/* Left Sidebar (HUD) */}
+          <aside className="w-32 flex flex-col items-center justify-between py-8 hud-glass rounded-[40px] border-2 border-white/50 shadow-xl relative z-10 shrink-0 h-full">
+            {/* Player 2 (AI/Opponent) HUD */}
+            <div className="flex flex-col items-center gap-3 relative">
+              <div className="absolute -top-4 -right-10 z-20">
+                <EmoteDisplay isOpponent />
+              </div>
+              <div className="relative">
+                <div className={`w-16 h-16 rounded-2xl p-1 shadow-md transition-all ${g.activePlayer === 2 ? 'bg-primary ring-2 ring-primary/20 scale-105' : 'bg-primary/20 grayscale opacity-60'}`}>
+                  <div className="w-full h-full bg-white/90 rounded-xl flex items-center justify-center text-3xl">
+                    {g.gameMode === 'pass_play' ? '👤' : '🤖'}
+                  </div>
+                </div>
+                <div className="absolute -bottom-2 -right-2 w-7 h-7 rounded-full bg-white border border-primary/20 flex items-center justify-center shadow-sm z-10">
+                  <Bot size={14} className="text-primary" />
+                </div>
+              </div>
+              <div className="flex flex-col items-center text-center mt-2">
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/40 mb-1 leading-none">{player2Name}</span>
+                <span className="font-display font-black text-4xl tracking-tighter text-on-surface tabular-nums leading-none hud-score-text">
+                  {g.displayP2Score.toString().padStart(3, '0')}
+                </span>
+              </div>
+            </div>
+
+            {/* Center HUD: Chrono-Core */}
+            <div className="flex flex-col items-center gap-4 relative py-6">
+              <div className="w-12 h-px bg-linear-to-r from-transparent via-primary/20 to-transparent absolute top-0"></div>
+              <div className="w-12 h-px bg-linear-to-r from-transparent via-primary/20 to-transparent absolute bottom-0"></div>
               
-              {/* Player 2 (AI/Opponent) HUD */}
-              <div className="flex-1 flex items-center gap-4 pl-10 py-4 relative">
-                <div className="absolute -top-10 -left-2">
-                  <EmoteDisplay isOpponent />
-                </div>
-                <div className="relative">
-                  <div className={`w-14 h-14 rounded-2xl p-1 shadow-md transition-all ${g.activePlayer === 2 ? 'bg-primary ring-2 ring-primary/20 scale-105' : 'bg-primary/20 grayscale opacity-60'}`}>
-                    <div className="w-full h-full bg-white/90 rounded-xl flex items-center justify-center text-3xl">
-                      {g.gameMode === 'pass_play' ? '👤' : '🤖'}
-                    </div>
-                  </div>
-                  <div className="absolute -top-1 -left-1 w-6 h-6 rounded-full bg-white border border-primary/20 flex items-center justify-center shadow-sm">
-                    <Bot size={12} className="text-primary" />
-                  </div>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/40 mb-1 leading-none">{player2Name}</span>
-                  <span className="font-display font-black text-4xl tracking-tighter text-on-surface tabular-nums leading-none hud-score-text">
-                    {g.player2Score.toString().padStart(3, '0')}
+              <div className="px-5 py-1.5 bg-primary text-white rounded-full shadow-md shadow-primary/20 border border-white/20 z-10">
+                <span className="text-[10px] font-black uppercase tracking-[0.2em]">
+                  {g.gameMode === 'campaign' ? `Ải ${g.currentStageId} • ` : ''}Lượt {g.currentTurn}
+                </span>
+              </div>
+              
+              <div className="relative w-24 h-24 my-2">
+                {/* Background Ring */}
+                <svg className="absolute inset-0 w-full h-full -rotate-90">
+                  <circle className="text-primary/5" cx="48" cy="48" fill="none" r="42" stroke="currentColor" strokeWidth="2"></circle>
+                  <motion.circle 
+                    className="text-secondary/20" 
+                    cx="48" cy="48" fill="none" r="42" stroke="currentColor" 
+                    strokeDasharray="264" 
+                    animate={{ strokeDashoffset: 264 - (264 * g.timeLeft) / 60 }}
+                    strokeWidth="6"
+                  ></motion.circle>
+                  <motion.circle 
+                    className={`text-primary ${g.timeLeft <= 10 ? 'timer-pulse' : ''}`} 
+                    cx="48" cy="48" fill="none" r="42" stroke="currentColor" 
+                    strokeDasharray="264" 
+                    animate={{ strokeDashoffset: 264 - (264 * g.timeLeft) / 60 }}
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  ></motion.circle>
+                </svg>
+                {/* Time Display */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-[9px] font-black text-primary/40 leading-none mb-0.5 uppercase tracking-tighter">Sec</span>
+                  <span className={`text-3xl font-display font-black italic tracking-tighter transition-colors ${g.timeLeft <= 10 ? 'text-red-500' : 'text-primary'}`}>
+                    {g.timeLeft}
                   </span>
                 </div>
               </div>
+            </div>
 
-              {/* Center HUD: Chrono-Core */}
-              <div className="px-10 flex flex-col items-center gap-2 relative">
-                <div className="w-px h-12 bg-linear-to-b from-transparent via-primary/20 to-transparent absolute left-0 top-1/2 -translate-y-1/2"></div>
-                <div className="relative w-24 h-24 mt-1">
-                  {/* Background Ring */}
-                  <svg className="absolute inset-0 w-full h-full -rotate-90">
-                    <circle className="text-primary/5" cx="48" cy="48" fill="none" r="42" stroke="currentColor" strokeWidth="2"></circle>
-                    <motion.circle 
-                      className="text-secondary/20" 
-                      cx="48" cy="48" fill="none" r="42" stroke="currentColor" 
-                      strokeDasharray="264" 
-                      animate={{ strokeDashoffset: 264 - (264 * g.timeLeft) / 60 }}
-                      strokeWidth="6"
-                    ></motion.circle>
-                    <motion.circle 
-                      className={`text-primary ${g.timeLeft <= 10 ? 'timer-pulse' : ''}`} 
-                      cx="48" cy="48" fill="none" r="42" stroke="currentColor" 
-                      strokeDasharray="264" 
-                      animate={{ strokeDashoffset: 264 - (264 * g.timeLeft) / 60 }}
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                    ></motion.circle>
-                  </svg>
-                  {/* Time Display */}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-[8px] font-black text-primary/40 leading-none mb-0.5 uppercase tracking-tighter">Sec</span>
-                    <span className={`text-2xl font-display font-black italic tracking-tighter transition-colors ${g.timeLeft <= 10 ? 'text-red-500' : 'text-primary'}`}>
-                      {g.timeLeft}
-                    </span>
-                  </div>
-                </div>
-                <div className="px-5 py-1 bg-primary text-white rounded-full shadow-md shadow-primary/20 border border-white/20 -mt-2 z-10">
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em]">Lượt {g.currentTurn}</span>
-                </div>
-                <div className="w-px h-12 bg-linear-to-b from-transparent via-primary/20 to-transparent absolute right-0 top-1/2 -translate-y-1/2"></div>
+            {/* Player 1 (User) HUD */}
+            <div className="flex flex-col items-center gap-3 relative">
+              <div className="absolute -top-6 -right-10 z-20">
+                <EmoteDisplay />
               </div>
-
-              {/* Player 1 (User) HUD */}
-              <div className="flex-1 flex items-center justify-end gap-4 pr-10 py-4 text-right relative">
-                <div className="absolute -top-10 -right-2">
-                  <EmoteDisplay />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/40 mb-1 leading-none">{player1Name}</span>
-                  <span className="font-display font-black text-4xl tracking-tighter text-on-surface tabular-nums leading-none hud-score-text">
-                    {g.player1Score.toString().padStart(3, '0')}
-                  </span>
-                </div>
-                <div className="relative">
-                  <div className={`w-14 h-14 rounded-2xl p-1 shadow-lg transition-all ${g.activePlayer === 1 ? 'bg-primary ring-2 ring-primary/10 scale-105' : 'bg-primary/20 grayscale opacity-60'}`}>
-                    <div className="w-full h-full bg-white rounded-xl flex items-center justify-center text-3xl">
-                      {user?.avatar || '👤'}
-                    </div>
+              <div className="flex flex-col items-center text-center mb-2">
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/40 mb-1 leading-none">{player1Name}</span>
+                <span className="font-display font-black text-4xl tracking-tighter text-on-surface tabular-nums leading-none hud-score-text">
+                  {g.displayP1Score.toString().padStart(3, '0')}
+                </span>
+              </div>
+              <div className="relative">
+                <div className={`w-16 h-16 rounded-2xl p-1 shadow-lg transition-all ${g.activePlayer === 1 ? 'bg-primary ring-2 ring-primary/20 scale-105' : 'bg-primary/20 grayscale opacity-60'}`}>
+                  <div className="w-full h-full bg-white rounded-xl flex items-center justify-center text-4xl">
+                    {user?.avatar || '👤'}
                   </div>
                 </div>
               </div>
             </div>
+          </aside>
+
+          {/* Main Battle Area */}
+          <section className="flex-1 flex flex-col items-center gap-4 relative z-10 h-full w-full">
 
             {/* Battle Arena */}
             <BattleArena
               currentTurn={g.currentTurn}
               playerSlots={g.activePlayer === 1 ? g.player1Slots : g.player2Slots}
+              opponentSlots={g.activePlayer === 1 ? g.player2Slots : g.player1Slots}
+              showOpponentCards={(g.phase === 'round_result' && g.battleCountdown === null) || g.phase === 'game_over' || g.isAnimatingEvents}
               onRemoveCard={(i) => g.removeCard(i)}
               liveResult={g.liveResult}
               liveError={g.displayError}
               history={g.history}
-              onOpenRules={() => setIsRulesOpen(true)}
+              onCardClick={g.handleCardInteraction}
+              glowingCardId={g.lastBattleEvents[g.currentEventIndex]?.sourceCardId}
+              battleCountdown={g.battleCountdown}
+              orbP1Score={g.orbP1Score}
+              orbP2Score={g.orbP2Score}
+              orbP1Delta={g.orbP1Delta}
+              orbP2Delta={g.orbP2Delta}
+            />
+            
+            {/* Battle Event Theater Overlay (Now Absolute within Board) */}
+            <BattleEventTheater 
+                event={g.lastBattleEvents[g.currentEventIndex]} 
+                isVisible={g.isAnimatingEvents} 
+                eventIndex={g.currentEventIndex} 
+                lastResult={g.lastResult}
             />
 
             {/* Hand & Action Controller */}
-            <div className="hud-glass rounded-[40px] p-6 pt-12 flex flex-col gap-6 border-2 border-white/50 relative shadow-2xl">
+            <div className="w-full max-w-4xl hud-glass rounded-[32px] p-5 pt-8 flex flex-col gap-4 border-2 border-white/50 relative shadow-2xl shrink-0">
               {/* Action Bar */}
-              <div className="flex items-center justify-between px-4">
-                <div className="flex gap-3">
+              <div className="flex items-center justify-between px-2">
+                <div className="flex gap-2">
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    className={`flex items-center gap-2 px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${g.hasUsedMulligan ? 'bg-gray-100 text-gray-400 opacity-50 cursor-not-allowed' : 'bg-primary/5 text-primary border border-primary/10 hover:bg-primary/10 shadow-inner'}`}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${g.hasUsedMulligan ? 'bg-gray-100 text-gray-400 opacity-50 cursor-not-allowed' : 'bg-primary/5 text-primary border border-primary/10 hover:bg-primary/10 shadow-inner'}`}
                     onClick={() => g.activateMulligan()}
                     disabled={g.hasUsedMulligan || g.placedCards.length > 0 || g.isProcessing}
                   >
@@ -211,7 +248,7 @@ const DesktopGamePage: React.FC = () => {
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    className={`flex items-center gap-2 px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${g.hasUsedWildcard ? 'bg-gray-100 text-gray-400 opacity-50 cursor-not-allowed' : 'bg-secondary/5 text-secondary border border-secondary/10 hover:bg-secondary/10 shadow-inner'}`}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${g.hasUsedWildcard ? 'bg-gray-100 text-gray-400 opacity-50 cursor-not-allowed' : 'bg-secondary/5 text-secondary border border-secondary/10 hover:bg-secondary/10 shadow-inner'}`}
                     onClick={() => g.activateWildcard()}
                     disabled={g.hasUsedWildcard || g.isProcessing}
                   >
@@ -222,7 +259,7 @@ const DesktopGamePage: React.FC = () => {
                 <motion.button
                   whileHover={(!g.isProcessing && g.playValid) || g.skillMode !== 'none' ? { scale: 1.05, y: -2 } : {}}
                   whileTap={(!g.isProcessing && g.playValid) || g.skillMode !== 'none' ? { scale: 0.95 } : {}}
-                  className={`btn-shimmer px-12 py-4 rounded-xl font-display font-black uppercase tracking-[0.2em] shadow-xl transition-all text-xs ${
+                  className={`btn-shimmer px-8 py-3 rounded-xl font-display font-black uppercase tracking-[0.2em] shadow-xl transition-all text-[11px] ${
                     ((g.skillMode === 'none' && !g.playValid) || g.isProcessing) ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-primary text-white shadow-primary/40'
                   }`}
                   onClick={() => {
@@ -237,49 +274,46 @@ const DesktopGamePage: React.FC = () => {
                 </motion.button>
               </div>
 
-              {/* Hand: Fan Layout */}
-              <div className="flex justify-center h-[180px] -mb-6 relative items-end perspective-container">
+              {/* Hand: Fan Layout with overlap */}
+            <div className="flex justify-center items-end mt-2 mb-1 h-[140px] px-10 relative overflow-visible">
                 {g.activeHand.map((card, i) => {
                   const total = g.activeHand.length;
                   const mid = (total - 1) / 2;
-                  const rotate = (i - mid) * (total > 8 ? 6 : 8); 
-                  const translateY = Math.abs(i - mid) * (total > 8 ? 8 : 12);
-                  const translateX = (i - mid) * (total > 8 ? -40 : -25);
+                  
+                  // Tính toán overlap linh hoạt bằng Margin cho Desktop
+                  const cardWidth = 85;
+                  const availableWidth = Math.min(1000, window.innerWidth - 420); 
+                  const maxStep = cardWidth * 0.66; // Bước nhảy tối đa (hiển thị 2/3 lá bài)
+                  const dynamicStep = total <= 1 ? 0 : Math.min(maxStep, (availableWidth - cardWidth) / (total - 1));
+                  const marginLeft = i === 0 ? 0 : dynamicStep - cardWidth;
+                  
+                  const rotation = (i - mid) * 4; 
+                  const yArc = Math.abs(i - mid) * 4;
 
                   return (
-                    <motion.div 
-                      key={card.id} 
+                    <DraggableCard 
+                      {...card} 
+                      key={card.id}
                       layoutId={card.id}
-                      className="origin-bottom cursor-grab active:cursor-grabbing relative"
+                      className="relative origin-bottom math-card--in-game"
                       style={{ 
-                        transform: `rotate(${rotate}deg) translateY(${translateY}px) translateX(${translateX}px)`,
                         zIndex: i,
-                        marginLeft: i === 0 ? 0 : -40
+                        marginLeft: `${marginLeft}px`,
+                        transform: `rotate(${rotation}deg) translateY(${yArc}px)`
                       }}
-                      whileHover={{ 
-                        scale: 1.2, 
-                        y: -60, 
-                        zIndex: 100, 
-                        rotate: 0,
-                        transition: { duration: 0.3, type: "spring", stiffness: 300 } 
-                      }}
-                    >
-                      <Card
-                        {...card}
-                        isDraggable={g.skillMode === 'none' && !g.isProcessing}
-                        isSelected={
-                          g.mulliganSelection.includes(card.id) ||
-                          g.pendingWildcard?.cardId === card.id
-                        }
-                        onClick={() => g.handleCardClick(card.id)}
-                        onDoubleClick={() => g.handleCardDoubleClick(card.id)}
-                      />
-                    </motion.div>
+                      isDraggable={g.skillMode === 'none' && !g.isProcessing}
+                      isSelected={
+                        g.mulliganSelection.includes(card.id) ||
+                        g.pendingWildcard?.cardId === card.id
+                      }
+                      onClick={() => g.handleCardClick(card.id)}
+                      onDoubleClick={() => g.handleCardDoubleClick(card.id)}
+                    />
                   );
                 })}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Right: Tactical Intelligence */}
           <aside className="w-[360px] shrink-0 flex flex-col gap-6">
@@ -297,41 +331,78 @@ const DesktopGamePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Card Inspector (Premium Overlay) */}
+            {/* Card Inspector (Premium Sidebar) */}
             <AnimatePresence>
               {g.inspectedCard && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.8, x: 50 }}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.8, x: 50 }}
-                  className="hud-glass rounded-[40px] p-10 border-2 border-white/50 shadow-2xl relative overflow-hidden group"
+                  initial={{ opacity: 0, x: 50, scale: 0.95 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 50, scale: 0.95 }}
+                  className="bg-white/90 border border-primary/20 rounded-[32px] p-10 pb-16 shadow-2xl shadow-primary/10 relative overflow-hidden flex flex-col gap-6"
                 >
-                  <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
-                  <div className="text-center space-y-8">
+                  <div className="flex justify-between items-center">
                     <h3 className="text-[10px] font-black text-primary/40 uppercase tracking-[0.3em]">CHI TIẾT THỰC THỂ</h3>
-                    <div className="flex justify-center">
-                      <motion.div 
-                        animate={{ rotateY: [0, 15, 0] }}
-                        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                        className="drop-shadow-[0_35px_35px_rgba(139,80,0,0.25)]"
-                      >
-                        <Card {...g.inspectedCard} id={`inspector-${g.inspectedCard.id}`} isDraggable={false} />
-                      </motion.div>
-                    </div>
-                    <div className="bg-primary/5 rounded-3xl p-6 border border-primary/10">
-                      <span className="text-[10px] font-black text-primary uppercase tracking-widest block mb-3">NỘI TẠI ĐẶC BIỆT</span>
-                      <p className="text-sm font-black text-primary mb-2 italic tracking-tight uppercase">{g.inspectedCard.abilityName || 'THÔNG THƯỜNG'}</p>
-                      <p className="text-[13px] font-medium text-primary/70 leading-relaxed italic">
-                        "{g.inspectedCard.abilityDesc || 'Lá bài này chưa được khai phá sức mạnh đặc biệt.'}"
-                      </p>
-                    </div>
-                    <button 
-                      onClick={() => g.setInspectedCard(null)}
-                      className="w-full py-4 bg-primary/5 hover:bg-primary/10 text-primary rounded-2xl font-black text-[10px] uppercase tracking-widest transition-colors"
-                    >
-                      ĐÓNG CHI TIẾT
+                    <button onClick={() => g.setInspectedCard(null)} className="text-primary/40 hover:text-primary transition-colors">
+                      <X size={20} />
                     </button>
                   </div>
+
+                  <div className="flex justify-center py-4">
+                    <motion.div 
+                      animate={{ y: [0, -10, 0] }}
+                      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                      className="drop-shadow-2xl"
+                    >
+                      <Card {...g.inspectedCard} id={`inspector-${g.inspectedCard.id}`} />
+                    </motion.div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="bg-primary/5 rounded-2xl p-4 border border-primary/10">
+                      <div className="flex items-center gap-2 mb-2 opacity-60">
+                        <Star size={12} className="text-primary" />
+                        <span className="text-[9px] font-black text-primary uppercase tracking-widest">NỘI TẠI</span>
+                      </div>
+                      <p className="text-xs font-black text-primary mb-1 uppercase italic tracking-tight">{g.inspectedCard.abilityName || 'CƠ BẢN'}</p>
+                      <p className="text-[12px] font-medium text-primary/80 leading-relaxed italic">
+                        "{resolveAbilityDesc(g.inspectedCard.value, g.inspectedCard.rarity) || 'Lá bài này không có nội tại đặc biệt.'}"
+                      </p>
+                      {g.inspectedCard.activationCond && (
+                        <div className="mt-3 pt-3 border-t border-primary/10">
+                          <p className="text-[8px] font-black text-primary/40 uppercase tracking-widest mb-1">ĐIỀU KIỆN KÍCH HOẠT</p>
+                          <p className="text-[10px] font-bold text-primary/70">{g.inspectedCard.activationCond}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <p className="text-[8px] font-black text-slate-400 uppercase mb-1">Power</p>
+                        <p className="text-sm font-black text-slate-700">
+                          {[1, 1.2, 1.5, 2.0, 2.5, 4.0][g.inspectedCard.stars || 0]}x
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <p className="text-[8px] font-black text-slate-400 uppercase mb-1">Level</p>
+                        <p className="text-sm font-black text-slate-700">{g.inspectedCard.level || 1}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={() => {
+                      if (g.activeSlots.some(s => s?.id === g.inspectedCard?.id)) {
+                        const idx = g.activeSlots.findIndex(s => s?.id === g.inspectedCard?.id);
+                        if (idx !== -1) g.removeCard(idx);
+                      } else {
+                        g.handleCardDoubleClick(g.inspectedCard!.id);
+                      }
+                      g.setInspectedCard(null);
+                    }}
+                    className="w-[94%] mx-auto mt-4 py-6 bg-primary text-white rounded-2xl font-black text-[13px] uppercase tracking-[0.25em] shadow-2xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all border-b-4 border-black/20"
+                  >
+                    {g.activeSlots.some(s => s?.id === g.inspectedCard?.id) ? 'GỠ KHỎI Ô ĐẤU' : 'SỬ DỤNG THẺ'}
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -381,23 +452,39 @@ const DesktopGamePage: React.FC = () => {
 
         {g.showParticles && <ComboParticles onComplete={() => g.setShowParticles(false)} />}
         
-        <AnimatePresence>
-          {g.attackAnimation && (
-            <AttackEffect 
-              key={g.attackAnimation.id}
-              attacker={g.attackAnimation.attacker}
-              isCritical={g.attackAnimation.isCritical}
-              score={g.attackAnimation.score}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Floating Emote Picker */}
-        <div className="fixed bottom-10 left-10 z-50">
-          <EmotePicker />
-        </div>
-
-        <DragOverlay />
+        <DragOverlay zIndex={10000} dropAnimation={isEco ? null : { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1.6)' }}>
+          {g.activeId && g.activeCardData ? (
+            <div style={{ 
+              width: '100px', 
+              height: '140px', 
+              pointerEvents: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              {isEco ? (
+                <Card {...g.activeCardData} id={`overlay-${g.activeId}`} isDraggable={false} />
+              ) : (
+                <motion.div 
+                  initial={{ scale: 1, rotate: 0, y: 0 }}
+                  animate={{ 
+                    scale: isUltra ? 1.35 : 1.15, 
+                    rotate: isUltra ? 3 : 1,
+                    y: isUltra ? -8 : -4
+                  }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                  style={{ 
+                    filter: isUltra 
+                      ? 'drop-shadow(0 32px 48px rgba(0,0,0,0.55))' 
+                      : 'drop-shadow(0 12px 24px rgba(0,0,0,0.3))' 
+                  }}
+                >
+                  <Card {...g.activeCardData} id={`overlay-${g.activeId}`} isDraggable={false} />
+                </motion.div>
+              )}
+            </div>
+          ) : null}
+        </DragOverlay>
       </div>
     </DndContext>
   );

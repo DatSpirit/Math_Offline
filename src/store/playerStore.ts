@@ -18,6 +18,7 @@ import { ECONOMY_CONSTANTS } from '../data/mechanicsData';
 const INITIAL_ECONOMY = {
   coins: ECONOMY_CONSTANTS.INITIAL_COINS,
   gems: ECONOMY_CONSTANTS.INITIAL_GEMS,
+  redAscensionBooks: 5,
   level: 1,
   xp: 0,
   elo: 1000,
@@ -27,13 +28,11 @@ const INITIAL_ECONOMY = {
   winStreak: 0,
   wins: 0,
   hasCompletedTutorial: false,
-  isLiteMode: false,
   isMuted: false,
   lastQuestReset: new Date().toISOString(),
   transactions: [],
   hasHydrated: false,
   pendingUnlocks: [],
-  completedRewardSets: [],
   libraryRewardsClaimed: [],
   newlyUnlockedCards: [],
   resonanceRewardsClaimed: [],
@@ -43,10 +42,14 @@ const INITIAL_ECONOMY = {
   completedQuests: [],
   shopProducts: SHOP_PRODUCTS,
   progress: {
-    1: { stageId: 1, stars: 0, isUnlocked: true, bestScore: 0 }
+    1: { stageId: 1, stars: 0, isUnlocked: true, bestScore: 0, dailyAttempts: 0, lastAttemptDate: null }
   },
   currentStageId: null,
   achievements: [],
+  shopDailyLimits: {},
+  lastShopReset: new Date().toISOString(),
+  lastDailyReset: new Date().toISOString(),
+  freeSummonsUsed: {},
 };
 
 /**
@@ -68,9 +71,40 @@ export const usePlayerStore = create<PlayerState>()(
       ...createCampaignSlice(set),
       ...createAchievementSlice(set, get),
       ...createShopSlice(set, get),
+      
+      /** 
+       * RESET TOÀN BỘ HỆ THỐNG HÀNG NGÀY
+       * Bao gồm: Quests, Shop, Summon miễn phí
+       */
+      checkDailyReset: () => {
+        const state = get();
+        const now = new Date();
+        const today = now.toISOString().split('T')[0];
+        const lastReset = state.lastDailyReset?.split('T')[0];
+
+        if (today !== lastReset) {
+          console.log(`[System] Daily Reset Triggered: ${today}`);
+          
+          // 1. Reset Quests
+          state.refreshDailyQuests();
+          
+          // 2. Reset Shop Limits
+          set({ 
+            shopDailyLimits: {}, 
+            lastShopReset: now.toISOString(),
+            // 3. Reset Free Summons
+            freeSummonsUsed: {},
+            lastDailyReset: now.toISOString()
+          } as Partial<PlayerState>);
+        }
+      },
 
       /** Cập nhật trạng thái dữ liệu đã được tải xong từ bộ nhớ (LocalStorage) */
-      setHasHydrated: (val: boolean) => set({ hasHydrated: val } as Partial<PlayerState>),
+      setHasHydrated: (val: boolean) => {
+        set({ hasHydrated: val } as Partial<PlayerState>);
+        // Khi tải dữ liệu xong, tự động kiểm tra reset hàng ngày
+        get().checkDailyReset();
+      },
 
       /** Hàm khung cho việc xóa toàn bộ tài khoản (hiện chưa triển khai logic sâu) */
       resetAccount: () => {
