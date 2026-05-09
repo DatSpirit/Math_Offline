@@ -67,8 +67,10 @@ export interface PlayerState extends CampaignSliceState {
   questPool: Quest[];
   /** Nhiệm vụ đã hoàn thành */
   completedQuests: string[];
-  /** Lần cuối reset nhiệm vụ */
+  /** Lần cuối reset nhiệm vụ hàng ngày */
   lastQuestReset: string;
+  /** Lần cuối reset nhiệm vụ hàng tuần */
+  lastWeeklyReset: string;
 
   // --- Cửa hàng & Giao dịch ---
   /** Danh sách sản phẩm trong Shop */
@@ -85,8 +87,6 @@ export interface PlayerState extends CampaignSliceState {
   achievements: Achievement[];
   /** Các mục vừa mở khóa chờ thông báo */
   pendingUnlocks: string[];
-  /** Trạng thái hoàn thành hướng dẫn */
-  hasCompletedTutorial: boolean;
   
   // --- Cài đặt & Hệ thống ---
   /** Chế độ đồ họa (ECO, BALANCED, ULTRA) */
@@ -103,6 +103,8 @@ export interface PlayerState extends CampaignSliceState {
   winStreak: number;
   /** Tổng trận thắng */
   wins: number;
+  /** Số phép tính đúng liên tiếp */
+  consecutiveSuccess: number;
 
   // --- Các hàm Hành động (Actions) ---
   /** Thiết lập chế độ hiệu năng */
@@ -120,11 +122,12 @@ export interface PlayerState extends CampaignSliceState {
   clearPendingUnlocks: () => void;
   
   /** Quản lý Kinh tế */
-  completeTutorial: () => void;
   addCoins: (amount: number) => void;
   addGems: (amount: number) => void;
   addRedAscensionBooks: (amount: number) => void;
   addXP: (amount: number) => void;
+  incrementConsecutiveSuccess: () => void;
+  resetConsecutiveSuccess: () => void;
   toggleMute: () => void;
   claimDailyReward: () => { success: boolean; reward?: number; msg?: string };
   claimWeeklyReward: () => { success: boolean; reward?: number; msg?: string };
@@ -137,9 +140,10 @@ export interface PlayerState extends CampaignSliceState {
   
   /** Quản lý Nhiệm vụ */
   updateQuestProgress: (id: string, amount: number) => void;
+  setQuestProgress: (id: string, amount: number) => void;
   checkAndResetQuests: () => void;
-  refreshDailyQuests: () => void;
-  claimQuestReward: (id: string) => { success: boolean, reward: number };
+  refreshQuests: (type: 'daily' | 'weekly') => void;
+  claimQuestReward: (id: string) => { success: boolean, reward: number, gems: number };
 
   /** Quản lý Shop & Thanh toán */
   initiatePayment: (itemId: string) => string; 

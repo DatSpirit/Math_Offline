@@ -1,11 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Bot, Map, Users, Calendar, Zap, Info } from 'lucide-react';
+import { Bot, Map, Users, Zap, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface HomePageMobileProps {
   onStartAIBattle: (difficulty: 'easy' | 'medium' | 'hard') => void;
   onStartPassPlay: () => void;
+  onStartLogicMode: () => void;
   onStartTutorial: () => void;
   onOpenRules: () => void;
   hasCompletedTutorial: boolean;
@@ -14,12 +15,13 @@ interface HomePageMobileProps {
 const HomePageMobile: React.FC<HomePageMobileProps> = ({
   onStartAIBattle,
   onStartPassPlay,
+  onStartLogicMode,
   onStartTutorial,
   onOpenRules,
   hasCompletedTutorial
 }) => {
   const navigate = useNavigate();
-  const [selectedDifficulty, setSelectedDifficulty] = React.useState<'easy' | 'medium' | 'hard'>('medium');
+  const [selectedDifficulty, setSelectedDifficulty] = React.useState<'easy' | 'medium' | 'hard'>('easy');
 
   return (
     <div className="home-premium-container flex-1 flex flex-col pb-24 overflow-y-auto custom-scrollbar">
@@ -48,6 +50,7 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
             whileTap={{ scale: 0.98 }}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
+            id="home-mode-ai"
           >
             <div className="absolute top-0 right-0 p-4 opacity-10">
               <Bot size={80} />
@@ -78,6 +81,7 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
             </div>
 
             <motion.button 
+              id="home-start-ai-btn"
               onClick={() => onStartAIBattle(selectedDifficulty)}
               className="w-full py-4 bg-linear-to-br from-primary to-primary-fixed-dim rounded-full text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-primary/20 active:scale-95 transition-transform uppercase tracking-wider"
             >
@@ -88,6 +92,7 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
 
           {/* Campaign Mode */}
           <motion.div 
+            id="home-mode-campaign"
             className="glass-panel rounded-4xl p-4 shadow-lg flex gap-4 items-center border-4 border-black compact-mode-card"
             whileTap={{ scale: 0.98 }}
             onClick={() => navigate('/campaign')}
@@ -108,6 +113,7 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
 
           {/* Pass & Play */}
           <motion.div 
+            id="home-mode-pass-play"
             className="glass-panel rounded-4xl p-4 shadow-lg flex gap-4 items-center border-4 border-black compact-mode-card"
             whileTap={{ scale: 0.98 }}
             onClick={onStartPassPlay}
@@ -126,23 +132,24 @@ const HomePageMobile: React.FC<HomePageMobileProps> = ({
             </div>
           </motion.div>
 
-          {/* Daily Challenge */}
+          {/* Logic Mode */}
           <motion.div 
+            id="home-mode-logic"
             className="relative glass-panel rounded-4xl p-4 shadow-lg overflow-hidden border-4 border-black compact-mode-card"
             whileTap={{ scale: 0.98 }}
-            onClick={() => onStartAIBattle('hard')}
+            onClick={onStartLogicMode}
           >
-            <div className="absolute top-0 right-0 px-4 py-1.5 bg-amber-500 text-white text-[8px] font-black italic rounded-bl-xl uppercase tracking-widest">
-              SPECIAL
+            <div className="absolute top-0 right-0 px-4 py-1.5 bg-indigo-600 text-white text-[8px] font-black italic rounded-bl-xl uppercase tracking-widest">
+              PURE MATH
             </div>
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-3">
-                <Calendar size={28} className="text-amber-500" />
-                <h3 className="text-lg font-black font-headline text-on-surface">Thử thách ngày</h3>
+                <Zap size={28} className="text-indigo-600" />
+                <h3 className="text-lg font-black font-headline text-on-surface">Chế độ Logic</h3>
               </div>
-              <p className="text-xs text-on-surface-variant font-medium">Mỗi ngày một bài toán độc đáo để nhận huy hiệu huyền thoại.</p>
-              <button className="w-full py-4 bg-surface-container border-2 border-amber-500 text-amber-600 rounded-full text-sm font-black flex items-center justify-center gap-2 active:scale-95 transition-all">
-                <Zap size={16} fill="currentColor" />
+              <p className="text-xs text-on-surface-variant font-medium">So tài tính toán thuần túy. Không kỹ năng, không bonus, chỉ có tư duy.</p>
+              <button className="w-full py-4 bg-surface-container border-2 border-indigo-600 text-indigo-600 rounded-full text-sm font-black flex items-center justify-center gap-2 active:scale-95 transition-all">
+                <Bot size={16} fill="currentColor" />
                 THỬ SỨC NGAY
               </button>
             </div>

@@ -13,6 +13,8 @@ import DetailedHistory from '../../../components/game/DetailedHistory';
 import RoundResult from '../../../components/modals/RoundResultModal';
 import GameOver from '../../../components/modals/GameOverModal';
 import TutorialOverlay from '../../../components/game/TutorialOverlay';
+import { HelpModal } from '../../../components/modals/HelpModal';
+import { AlertCircle } from 'lucide-react';
 import PlayerSwitchOverlay from '../../../components/feedback/PlayerSwitchOverlay';
 import FloatingPoints from '../../../components/feedback/FloatingPoints';
 import ComboParticles from '../../../components/feedback/ComboParticles';
@@ -33,6 +35,7 @@ const DesktopGamePage: React.FC = () => {
   const { user } = useAuthStore();
   const { showConfirm } = useUIStore();
   const [isRulesOpen, setIsRulesOpen] = React.useState(false);
+  const [isHelpOpen, setIsHelpOpen] = React.useState(false);
 
   const player1Name = user?.name || 'BẠN';
   const player2Name = g.gameMode === 'pass_play' ? 'ĐỐI THỦ' : 'MÁY (AI)';
@@ -85,6 +88,7 @@ const DesktopGamePage: React.FC = () => {
             <Flag size={12} /> Đầu Hàng
           </motion.button>
           <motion.button
+            id="arena-rules-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setIsRulesOpen(true)}
@@ -92,7 +96,18 @@ const DesktopGamePage: React.FC = () => {
           >
             ?
           </motion.button>
+          <motion.button
+            id="arena-guide-btn-top"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setIsHelpOpen(true)}
+            className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xl shadow-amber-500/20 active:scale-95 transition-all"
+          >
+            <AlertCircle size={18} strokeWidth={3} />
+          </motion.button>
         </div>
+
+        <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} turn={g.currentTurn} />
 
         <div className="absolute top-5 right-6 z-40">
           <div className="px-5 py-2 hud-glass rounded-xl border border-primary/20 flex items-center gap-3 shadow-xl">
@@ -104,7 +119,7 @@ const DesktopGamePage: React.FC = () => {
         </div>
 
         {/* Floating Emote Picker (Vertical HUD style - Shifted right) */}
-        <div className="fixed left-36 top-1/2 -translate-y-1/2 z-50">
+        <div id="arena-emotes" className="fixed left-36 top-1/2 -translate-y-1/2 z-50">
           <EmotePicker className="flex-col shadow-2xl" />
         </div>
 
@@ -116,7 +131,7 @@ const DesktopGamePage: React.FC = () => {
           {/* Left Sidebar (HUD) */}
           <aside className="w-32 flex flex-col items-center justify-between py-8 hud-glass rounded-[40px] border-2 border-white/50 shadow-xl relative z-10 shrink-0 h-full">
             {/* Player 2 (AI/Opponent) HUD */}
-            <div className="flex flex-col items-center gap-3 relative">
+            <div id="arena-scores" className="flex flex-col items-center gap-3 relative">
               <div className="absolute -top-4 -right-10 z-20">
                 <EmoteDisplay isOpponent />
               </div>
@@ -170,7 +185,7 @@ const DesktopGamePage: React.FC = () => {
                   ></motion.circle>
                 </svg>
                 {/* Time Display */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <div id="arena-timer" className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-[9px] font-black text-primary/40 leading-none mb-0.5 uppercase tracking-tighter">Sec</span>
                   <span className={`text-3xl font-display font-black italic tracking-tighter transition-colors ${g.timeLeft <= 10 ? 'text-red-500' : 'text-primary'}`}>
                     {g.timeLeft}
@@ -200,8 +215,8 @@ const DesktopGamePage: React.FC = () => {
             </div>
           </aside>
 
-          {/* Main Battle Area */}
-          <section className="flex-1 flex flex-col items-center gap-4 relative z-10 h-full w-full">
+          {/* Main Battle Area Interaction Zone */}
+          <section id="arena-interaction-zone" className="flex-1 flex flex-col items-center gap-4 relative z-10 h-full w-full">
 
             {/* Battle Arena */}
             <BattleArena
@@ -234,7 +249,7 @@ const DesktopGamePage: React.FC = () => {
             <div className="w-full max-w-4xl hud-glass rounded-[32px] p-5 pt-8 flex flex-col gap-4 border-2 border-white/50 relative shadow-2xl shrink-0">
               {/* Action Bar */}
               <div className="flex items-center justify-between px-2">
-                <div className="flex gap-2">
+                <div id="arena-skills" className="flex gap-2">
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
@@ -257,6 +272,7 @@ const DesktopGamePage: React.FC = () => {
                 </div>
 
                 <motion.button
+                  id="arena-confirm-btn"
                   whileHover={(!g.isProcessing && g.playValid) || g.skillMode !== 'none' ? { scale: 1.05, y: -2 } : {}}
                   whileTap={(!g.isProcessing && g.playValid) || g.skillMode !== 'none' ? { scale: 0.95 } : {}}
                   className={`btn-shimmer px-8 py-3 rounded-xl font-display font-black uppercase tracking-[0.2em] shadow-xl transition-all text-[11px] ${
@@ -275,7 +291,7 @@ const DesktopGamePage: React.FC = () => {
               </div>
 
               {/* Hand: Fan Layout with overlap */}
-            <div className="flex justify-center items-end mt-2 mb-1 h-[140px] px-10 relative overflow-visible">
+            <div id="arena-hand-area" className="flex justify-center items-end mt-2 mb-1 h-[140px] px-10 relative overflow-visible">
                 {g.activeHand.map((card, i) => {
                   const total = g.activeHand.length;
                   const mid = (total - 1) / 2;
@@ -291,24 +307,26 @@ const DesktopGamePage: React.FC = () => {
                   const yArc = Math.abs(i - mid) * 4;
 
                   return (
-                    <DraggableCard 
-                      {...card} 
-                      key={card.id}
-                      layoutId={card.id}
-                      className="relative origin-bottom math-card--in-game"
-                      style={{ 
-                        zIndex: i,
-                        marginLeft: `${marginLeft}px`,
-                        transform: `rotate(${rotation}deg) translateY(${yArc}px)`
-                      }}
-                      isDraggable={g.skillMode === 'none' && !g.isProcessing}
-                      isSelected={
-                        g.mulliganSelection.includes(card.id) ||
-                        g.pendingWildcard?.cardId === card.id
-                      }
-                      onClick={() => g.handleCardClick(card.id)}
-                      onDoubleClick={() => g.handleCardDoubleClick(card.id)}
-                    />
+                    <div id={`hand-card-${i}`} key={card.id}>
+                      <DraggableCard 
+                        {...card} 
+                        id={card.id}
+                        layoutId={card.id}
+                        className="relative origin-bottom math-card--in-game"
+                        style={{ 
+                          zIndex: i,
+                          marginLeft: `${marginLeft}px`,
+                          transform: `rotate(${rotation}deg) translateY(${yArc}px)`
+                        }}
+                        isDraggable={g.skillMode === 'none' && !g.isProcessing}
+                        isSelected={
+                          g.mulliganSelection.includes(card.id) ||
+                          g.pendingWildcard?.cardId === card.id
+                        }
+                        onClick={() => g.handleCardClick(card.id)}
+                        onDoubleClick={() => g.handleCardDoubleClick(card.id)}
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -413,8 +431,6 @@ const DesktopGamePage: React.FC = () => {
         <AnimatePresence>
           {g.isTutorial && (
             <TutorialOverlay 
-              step={g.tutorialStep} 
-              currentTurn={g.currentTurn} 
               onClose={() => g.setTutorialStep(0)} 
             />
           )}

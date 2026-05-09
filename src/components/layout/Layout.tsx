@@ -15,8 +15,6 @@ const Layout: React.FC = () => {
   const { isMobile } = useDevice();
   const performanceMode = usePlayerStore(s => s.performanceMode);
   const isArena = location.pathname.includes('/battle/arena');
-  
-  // Hide navigation in the arena for full immersion as requested
   const showNav = !isArena;
 
   return (

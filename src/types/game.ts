@@ -5,7 +5,7 @@
 export type CardType = 'number' | 'operator';
 export type Rarity = 'normal' | 'rare' | 'super' | 'ultra';
 
-export type GameMode = 'vs_ai' | 'pass_play' | 'campaign';
+export type GameMode = 'vs_ai' | 'pass_play' | 'campaign' | 'logic';
 export type AIDifficulty = 'easy' | 'medium' | 'hard' | 'boss';
 export type PlayerRole = 'player1' | 'player2';
 

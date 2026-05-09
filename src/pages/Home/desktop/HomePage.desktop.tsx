@@ -1,11 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Bot, Map, Users, Calendar, Zap, ChevronRight, Info } from 'lucide-react';
+import { Bot, Map, Users, Zap, ChevronRight, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface HomePageDesktopProps {
   onStartAIBattle: (difficulty: 'easy' | 'medium' | 'hard') => void;
   onStartPassPlay: () => void;
+  onStartLogicMode: () => void;
   onStartTutorial: () => void;
   onOpenRules: () => void;
   hasCompletedTutorial: boolean;
@@ -14,12 +15,13 @@ interface HomePageDesktopProps {
 const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
   onStartAIBattle,
   onStartPassPlay,
+  onStartLogicMode,
   onStartTutorial,
   onOpenRules,
   hasCompletedTutorial
 }) => {
   const navigate = useNavigate();
-  const [selectedDifficulty, setSelectedDifficulty] = React.useState<'easy' | 'medium' | 'hard'>('medium');
+  const [selectedDifficulty, setSelectedDifficulty] = React.useState<'easy' | 'medium' | 'hard'>('easy');
 
   return (
     <div className="home-premium-container">
@@ -83,6 +85,7 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-4 w-full">
           
           <motion.div 
+            id="home-mode-ai"
             className="md:col-span-2 md:row-span-2 glass-panel rounded-4xl p-6 shadow-2xl relative overflow-hidden flex flex-col items-center justify-center text-center border-6 border-black hover:shadow-secondary/20 transition-all duration-300"
             whileHover={{ y: -8 }}
             initial={{ opacity: 0, scale: 0.9 }}
@@ -123,6 +126,7 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
               </div>
 
               <motion.button 
+                id="home-start-ai-btn"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => onStartAIBattle(selectedDifficulty)}
@@ -135,6 +139,7 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
           </motion.div>
 
           <motion.div 
+            id="home-mode-campaign"
             className="md:col-span-2 glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-8 border-black relative overflow-hidden group"
             whileHover={{ y: -10 }}
             onClick={() => navigate('/campaign')}
@@ -156,6 +161,7 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
 
           {/* Pass & Play */}
           <motion.div 
+            id="home-mode-pass-play"
             className="glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-8 border-black group"
             whileHover={{ y: -10 }}
             onClick={onStartPassPlay}
@@ -170,24 +176,25 @@ const HomePageDesktop: React.FC<HomePageDesktopProps> = ({
             </button>
           </motion.div>
 
-          {/* Daily Challenge */}
           <motion.div 
-            className="glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-8 border-black relative overflow-hidden"
+            id="home-mode-logic"
+            className="glass-panel rounded-4xl p-6 shadow-xl flex flex-col items-center justify-center text-center border-8 border-black relative overflow-hidden group cursor-pointer"
             whileHover={{ y: -10 }}
+            onClick={onStartLogicMode}
           >
-            <div className="absolute top-0 right-0 px-6 py-2 bg-amber-500 text-white text-[10px] font-black italic rounded-bl-2xl uppercase tracking-widest">
-              SPECIAL
+            <div className="absolute top-0 right-0 px-6 py-2 bg-indigo-600 text-white text-[10px] font-black italic rounded-bl-2xl uppercase tracking-widest">
+              PURE MATH
             </div>
-            <div className="w-16 h-16 bg-amber-500/20 text-amber-500 rounded-2xl flex items-center justify-center mb-4">
-              <Calendar size={32} />
+            <div className="w-16 h-16 bg-indigo-600/20 text-indigo-600 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+              <Zap size={32} />
             </div>
-            <h3 className="text-2xl font-headline font-black text-on-surface mb-2">Thử thách ngày</h3>
-            <p className="text-on-surface-variant text-sm font-medium mb-4">Mỗi ngày một bài toán độc đáo. Hoàn thành để nhận thưởng.</p>
-            <div className="text-amber-600 font-black text-[10px] tracking-widest flex items-center justify-center gap-1 uppercase mb-6">
-              <Zap size={14} fill="currentColor" />
-              X2 PHẦN THƯỞNG
+            <h3 className="text-2xl font-headline font-black text-on-surface mb-2">Chế độ Logic</h3>
+            <p className="text-on-surface-variant text-sm font-medium mb-4">So tài tính toán thuần túy. Không kỹ năng, không bonus, chỉ có tư duy.</p>
+            <div className="text-indigo-600 font-black text-[10px] tracking-widest flex items-center justify-center gap-1 uppercase mb-6">
+              <Bot size={14} fill="currentColor" />
+              ĐỐI ĐẦU AI HARD
             </div>
-            <button className="w-full py-3.5 rounded-full bg-amber-500 text-white font-black text-sm hover:scale-[1.02] transition-transform btn-squish shadow-lg shadow-amber-500/20">
+            <button className="w-full py-3.5 rounded-full bg-indigo-600 text-white font-black text-sm hover:scale-[1.02] transition-transform btn-squish shadow-lg shadow-indigo-600/20">
               THỬ SỨC NGAY
             </button>
           </motion.div>

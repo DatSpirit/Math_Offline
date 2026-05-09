@@ -5,7 +5,7 @@
 
 import type { TurnResult } from './game';
 
-export type GameMode = 'vs_ai' | 'pass_play' | 'campaign';
+export type GameMode = 'vs_ai' | 'pass_play' | 'campaign' | 'logic';
 export type AIDifficulty = 'easy' | 'medium' | 'hard' | 'boss';
 
 export interface MatchRecord {

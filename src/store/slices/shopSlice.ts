@@ -123,6 +123,7 @@ export const createShopSlice = (
     if (product.currency === 'coins') {
       if (state.coins < product.price) return { success: false, msg: 'Không đủ Vàng' };
       set((s: PlayerState) => ({ coins: s.coins - product.price }) as Partial<PlayerState>);
+      state.updateQuestProgress('d5', product.price); // Nhiệm vụ tiêu vàng
     } else if (product.currency === 'gems') {
       if (state.gems < product.price) return { success: false, msg: 'Không đủ Kim Cương' };
       set((s: PlayerState) => ({ gems: s.gems - product.price }) as Partial<PlayerState>);
@@ -147,6 +148,11 @@ export const createShopSlice = (
       const packReward = product.rewardValue as { cards: number; rarity: string };
       const newCards = generatePackCards(product.id, packReward.cards);
       buyPack(newCards);
+      
+      // Track Quests cho Summon
+      state.updateQuestProgress('d6', 1); // Triệu hồi 1 lần (Daily)
+      state.updateQuestProgress('w7', 1); // Triệu hồi (Weekly)
+      state.updateQuestProgress('w14', 1); // Mở 10 gói bài (Weekly)
     }
 
     // Ghi lại lịch sử giao dịch thành công

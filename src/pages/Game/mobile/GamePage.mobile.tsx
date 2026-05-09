@@ -4,7 +4,8 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DndContext, DragOverlay, closestCorners } from '@dnd-kit/core';
-import { Flag, RefreshCw, Zap, X, Star, Bot } from 'lucide-react';
+import { Flag, RefreshCw, Zap, X, Star, Bot, AlertCircle } from 'lucide-react';
+import { HelpModal } from '../../../components/modals/HelpModal';
 import { useGameLogic } from '../../../hooks/useGameLogic';
 import Card from '../../../components/shared/Card';
 import DraggableCard from '../../../components/shared/DraggableCard';
@@ -35,6 +36,7 @@ const MobileGamePage: React.FC = () => {
   const { showConfirm } = useUIStore();
   const [showTactics, setShowTactics] = useState(false);
   const [isRulesOpen, setIsRulesOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isEmotePickerOpen, setIsEmotePickerOpen] = useState(false);
 
   React.useEffect(() => {
@@ -75,7 +77,7 @@ const MobileGamePage: React.FC = () => {
         <section className="relative z-20 mt-4 mb-3 px-2">
           <div className="flex items-center gap-2">
             {/* Player 2 */}
-            <div className="flex-1 hud-glass rounded-2xl p-2 flex items-center gap-3 border border-white/50 relative overflow-hidden">
+            <div id="arena-scores" className="flex-1 hud-glass rounded-2xl p-2 flex items-center gap-3 border border-white/50 relative overflow-hidden">
               <div className="size-10 rounded-full bg-slate-100 flex items-center justify-center border-2 border-primary/20 shrink-0 relative">
                 <Bot size={20} className="text-primary/60" />
                 <div className="absolute -top-6 left-0"> <EmoteDisplay isOpponent /> </div>
@@ -89,7 +91,7 @@ const MobileGamePage: React.FC = () => {
             </div>
 
             {/* Timer Hub */}
-            <div className="relative shrink-0">
+            <div id="arena-timer" className="relative shrink-0">
                <div className={`size-14 rounded-full border-[3px] flex items-center justify-center bg-white shadow-md ${g.timeLeft <= 10 ? 'border-rose-500' : 'border-primary'}`}>
                   <span className={`text-lg font-black italic ${g.timeLeft <= 10 ? 'text-rose-500' : 'text-primary'}`}>
                     {g.timeLeft === 999 ? '∞' : g.timeLeft}
@@ -113,31 +115,33 @@ const MobileGamePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Arena Layout */}
-        <main className="flex-1 flex flex-col justify-start items-center pt-2 pb-2 relative z-10">
-           <BattleArena
-             currentTurn={g.currentTurn}
-             playerSlots={g.activeSlots}
-             opponentSlots={g.player2Slots}
-             showOpponentCards={(g.phase === 'round_result' && g.battleCountdown === null) || g.phase === 'game_over' || g.isAnimatingEvents}
-             onRemoveCard={(i) => g.removeCard(i)}
-             liveResult={g.liveResult}
-             liveError={g.displayError}
-             history={g.history}
-             onCardClick={g.handleCardInteraction}
-             glowingCardId={g.lastBattleEvents[g.currentEventIndex]?.sourceCardId}
-             battleCountdown={g.battleCountdown}
-             orbP1Score={g.orbP1Score}
-             orbP2Score={g.orbP2Score}
-             orbP1Delta={g.orbP1Delta}
-             orbP2Delta={g.orbP2Delta}
-           />
-        </main>
+        {/* Arena Layout & Controls Interaction Zone */}
+        <div id="arena-interaction-zone" className="flex-1 flex flex-col overflow-hidden relative z-10">
+          {/* Arena Layout */}
+          <main className="flex-1 flex flex-col justify-start items-center pt-2 pb-2 relative">
+             <BattleArena
+               currentTurn={g.currentTurn}
+               playerSlots={g.activeSlots}
+               opponentSlots={g.player2Slots}
+               showOpponentCards={(g.phase === 'round_result' && g.battleCountdown === null) || g.phase === 'game_over' || g.isAnimatingEvents}
+               onRemoveCard={(i) => g.removeCard(i)}
+               liveResult={g.liveResult}
+               liveError={g.displayError}
+               history={g.history}
+               onCardClick={g.handleCardInteraction}
+               glowingCardId={g.lastBattleEvents[g.currentEventIndex]?.sourceCardId}
+               battleCountdown={g.battleCountdown}
+               orbP1Score={g.orbP1Score}
+               orbP2Score={g.orbP2Score}
+               orbP1Delta={g.orbP1Delta}
+               orbP2Delta={g.orbP2Delta}
+             />
+          </main>
 
-        {/* Floating Controls & Hand Area - Refactored to flex for better height responsiveness */}
-        <footer className="w-full px-2 sm:px-4 pb-[calc(env(safe-area-inset-bottom,16px)+8px)] z-50 shrink-0">
-          <div className="hud-glass rounded-[32px] sm:rounded-[40px] p-2 sm:p-4 space-y-2 border-2 border-white/50 shadow-2xl relative overflow-visible">
-            <div className="absolute inset-0 bg-primary/5 opacity-30 pointer-events-none rounded-[32px] sm:rounded-[40px] overflow-hidden"></div>
+          {/* Floating Controls & Hand Area */}
+          <footer className="w-full px-2 sm:px-4 pb-[calc(env(safe-area-inset-bottom,16px)+8px)] z-50 shrink-0">
+            <div className="hud-glass rounded-[32px] sm:rounded-[40px] p-2 sm:p-4 space-y-2 border-2 border-white/50 shadow-2xl relative overflow-visible">
+              <div className="absolute inset-0 bg-primary/5 opacity-30 pointer-events-none rounded-[32px] sm:rounded-[40px] overflow-hidden"></div>
             
             {/* Action Row - Unified into single line for maximum vertical space */}
             <div className="flex items-center gap-1.5 relative z-10">
@@ -156,16 +160,25 @@ const MobileGamePage: React.FC = () => {
                   <Flag size={20}/>
                 </motion.button>
                 <motion.button 
+                  id="arena-rules-btn"
                   whileTap={{ scale: 0.9 }}
                   onClick={() => setIsRulesOpen(true)}
                   className="w-11 h-11 flex items-center justify-center hud-glass rounded-xl text-primary font-black text-xl shadow-sm border border-primary/10"
                 >
                   ?
                 </motion.button>
+                <motion.button 
+                  id="arena-guide-btn-top"
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setIsHelpOpen(true)}
+                  className="w-11 h-11 flex items-center justify-center bg-amber-500 text-white rounded-xl shadow-sm shadow-amber-500/20 active:scale-90 transition-all"
+                >
+                  <AlertCircle size={20} strokeWidth={3} />
+                </motion.button>
               </div>
 
               {/* Deck Actions */}
-              <div className="flex-1 flex gap-1">
+              <div id="arena-skills" className="flex-1 flex gap-1">
                 <motion.button 
                   whileTap={{ scale: 0.95 }}
                   onClick={() => g.activateMulligan()}
@@ -203,6 +216,7 @@ const MobileGamePage: React.FC = () => {
                   </AnimatePresence>
                   
                     <motion.button
+                      id="arena-emotes"
                       whileTap={{ scale: 0.95 }}
                       onClick={() => setIsEmotePickerOpen(!isEmotePickerOpen)}
                       className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${isEmotePickerOpen ? 'bg-primary text-white' : 'bg-white/80 text-primary border border-primary/20 shadow-sm'}`}
@@ -212,6 +226,7 @@ const MobileGamePage: React.FC = () => {
                 </div>
 
                 <motion.button
+                  id="arena-confirm-btn"
                   whileTap={{ scale: 0.95 }}
                   onClick={() => g.submitTurn()}
                   disabled={!g.playValid || g.isProcessing}
@@ -224,7 +239,7 @@ const MobileGamePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="relative h-[18vh] min-h-[110px] max-h-[170px] flex justify-center items-end mb-1 px-2 overflow-visible">
+            <div id="arena-hand-area" className="relative h-[18vh] min-h-[110px] max-h-[170px] flex justify-center items-end mb-1 px-2 overflow-visible">
                {g.activeHand.map((card, i) => {
                   const total = g.activeHand.length;
                   const mid = (total - 1) / 2;
@@ -240,9 +255,10 @@ const MobileGamePage: React.FC = () => {
                   const yArc = Math.abs(i - mid) * 4;
 
                   return (
-                     <DraggableCard 
+                    <div id={`hand-card-${i}`} key={card.id}>
+                      <DraggableCard 
                         {...card} 
-                        key={card.id}
+                        id={card.id}
                         layoutId={card.id}
                         className="relative origin-bottom math-card--in-game"
                         style={{ 
@@ -253,7 +269,8 @@ const MobileGamePage: React.FC = () => {
                         isDraggable={g.skillMode === 'none' && !g.isProcessing}
                         isSelected={g.mulliganSelection.includes(card.id) || g.pendingWildcard?.cardId === card.id}
                         onClick={() => g.handleCardInteraction(card.id)}
-                     />
+                      />
+                    </div>
                   );
                })}
             </div>
@@ -261,16 +278,16 @@ const MobileGamePage: React.FC = () => {
             <div className="w-12 h-1.5 bg-primary/20 mx-auto rounded-full mt-2"></div>
           </div>
         </footer>
+      </div>
         
-        {/* Modals & Overlays */}
+      {/* Modals & Overlays */}
         <AnimatePresence>
           {g.isTutorial && (
             <TutorialOverlay 
-              step={g.tutorialStep} 
-              currentTurn={g.currentTurn} 
               onClose={() => g.setTutorialStep(0)} 
             />
           )}
+          <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} turn={g.currentTurn} />
           {g.phase === 'round_result' && g.showResultModal && <RoundResult result={g.lastResult!} onNext={g.nextTurn} />}
            {g.phase === 'game_over' && (
               <GameOver

@@ -16,11 +16,13 @@ export interface CollectionCard {
 
 export interface Quest {
   id: string;
+  type: 'daily' | 'weekly';
   title: string;
   description: string;
   goal: number;
   current: number;
   reward: number;
+  rewardGems: number;
   claimed: boolean;
   completed: boolean;
 }

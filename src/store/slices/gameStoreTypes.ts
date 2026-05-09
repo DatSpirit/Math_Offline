@@ -59,6 +59,8 @@ export interface GameBaseState {
   // Tutorial fields
   isTutorial: boolean;
   tutorialStep: number;
+  tutorialId: 'home' | 'battle' | null;
+  isTutorialPaused: boolean;
 
   // Actions
   startGame: (mode: GameMode, difficulty?: AIDifficulty, isTutorial?: boolean) => void;
@@ -79,6 +81,9 @@ export interface GameBaseState {
   setScreenHidden: (hidden: boolean) => void;
   surrenderGame: () => void;
   setTutorialStep: (step: number) => void;
+  setIsTutorial: (val: boolean) => void;
+  setTutorialId: (id: 'home' | 'battle' | null) => void;
+  setTutorialPaused: (paused: boolean) => void;
   setProcessing: (val: boolean) => void;
   sendEmote: (player: 1 | 2, emoteId: string) => void;
 }

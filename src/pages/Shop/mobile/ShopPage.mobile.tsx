@@ -17,8 +17,8 @@ import type { ShopItem } from '../../../types/shop.types';
 import '../Shop.css';
 
 // Images
-import diamondBanner from '../../../assets/images/shop/diamond_vault.png';
-import goldBanner from '../../../assets/images/shop/gold_treasury.png';
+import diamondBanner from '../../../assets/images/shop/diamond_vault.webp';
+import goldBanner from '../../../assets/images/shop/gold_treasury.webp';
 
 const MobileShop: React.FC = () => {
   const s = useShopLogic();

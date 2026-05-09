@@ -11,6 +11,7 @@ interface AuthState {
   enterName: (name: string, avatar: string) => void;
   logout: () => void;
   updateProfile: (name: string, avatar: string) => void;
+  completeTutorial: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -24,14 +25,23 @@ export const useAuthStore = create<AuthState>()(
           name,
           avatar,
           joinedAt: new Date().toISOString(),
+          hasCompletedTutorial: false,
         };
         set({ user: newUser, isAuthenticated: true });
       },
 
-      logout: () => set({ user: null, isAuthenticated: false }),
+      logout: () => {
+        // Reset player progress when logging out to ensure a "new account" experience
+        import('./playerStore').then(m => m.usePlayerStore.getState().resetAccount());
+        set({ user: null, isAuthenticated: false });
+      },
 
       updateProfile: (name, avatar) => set((state) => ({
         user: state.user ? { ...state.user, name, avatar } : null
+      })),
+
+      completeTutorial: () => set((state) => ({
+        user: state.user ? { ...state.user, hasCompletedTutorial: true } : null
       })),
     }),
     {

@@ -235,7 +235,7 @@ export const useDecksLogic = () => {
     const currentCoins = usePlayerStore.getState().coins;
     if (currentCoins < cost) {
       showNotification(`Không đủ vàng để nâng cấp (Cần ${cost.toLocaleString()})`, 'error');
-      playSound('loss');
+      playSound('loss'); // Hoặc tiếng cảnh báo lỗi khác
       return;
     }
 
@@ -302,7 +302,7 @@ export const useDecksLogic = () => {
     const res = claimLibraryReward(selectedCardKey);
     if (res.success) {
       setRewardModal({ isOpen: true, rewards: { coins: res.coins, gems: res.gems } });
-      playSound('win');
+      playSound('reward');
     }
   };
 
@@ -313,7 +313,7 @@ export const useDecksLogic = () => {
     const res = claimResonanceReward(id);
     if (res.success) {
       setRewardModal({ isOpen: true, rewards: { coins: res.coins, gems: res.gems } });
-      playSound('win');
+      playSound('reward');
     }
   };
 
@@ -324,7 +324,7 @@ export const useDecksLogic = () => {
     const res = claimMasteryReward(key, lvl);
     if (res.success) {
       setRewardModal({ isOpen: true, rewards: { coins: res.coins, gems: res.gems } });
-      playSound('win');
+      playSound('reward');
     }
   };
 

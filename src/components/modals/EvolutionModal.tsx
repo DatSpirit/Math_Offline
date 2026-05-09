@@ -151,7 +151,7 @@ const EvolutionModal: React.FC<EvolutionModalProps> = ({
             <div className="flex-1 overflow-y-auto custom-scrollbar px-8 pb-20 flex flex-col gap-10 relative z-10">
               
               {/* TARGET PREVIEW SECTION */}
-              <div className="flex flex-col items-center gap-6 pt-20">
+              <div className="flex flex-col items-center gap-6 pt-24">
                 <div className="relative group">
                    {/* Glow behind target card */}
                    <div className={`absolute inset-[-20px] blur-3xl opacity-20 transition-all duration-1000 ${isRedStarMode ? 'bg-red-600' : 'bg-amber-500'}`} />

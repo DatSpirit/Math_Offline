@@ -111,6 +111,7 @@ export const createCollectionSlice = (
           nextCollection[key] = { ...c, ...meta, count: 1, level: 1, stars: 0, evoPoints: 0 } as CollectionCard;
           if (!newlyUnlocked.includes(key)) {
             newlyUnlocked.push(key);
+            state.updateQuestProgress('w3', 1); // Track New Card Quest
           }
         }
       });
@@ -201,13 +202,16 @@ export const createCollectionSlice = (
     const maxLevel = 50 + ((card.redStars || 0) * 10);
     if (!card || card.rarity === 'normal' || card.level >= maxLevel) return false;
 
-    set((state: PlayerState) => ({
-      coins: state.coins - cost,
-      collection: {
-        ...state.collection,
-        [cardKey]: { ...card, level: card.level + 1 }
-      }
-    }) as Partial<PlayerState>);
+    set((state: PlayerState) => {
+      state.updateQuestProgress('d7', 1); // Nhiệm vụ nâng cấp thẻ
+      return {
+        coins: state.coins - cost,
+        collection: {
+          ...state.collection,
+          [cardKey]: { ...card, level: card.level + 1 }
+        }
+      } as Partial<PlayerState>;
+    });
     return true;
   },
 
@@ -280,6 +284,19 @@ export const createCollectionSlice = (
         redStars: newRedStars,
         evoPoints: newEvoPoints
       };
+
+      // Track Quest Thăng Hoa (Tiến hóa)
+      if (newStars > targetCard.stars || newRedStars > (targetCard.redStars || 0)) {
+        state.updateQuestProgress('w4', 1);
+        
+        // Track card reaching 5 stars (Weekly)
+        if (newStars === 5 && targetCard.stars < 5) {
+          state.updateQuestProgress('w12', 1);
+        }
+      }
+
+      // Track Quest EXP Bank (Weekly)
+      state.updateQuestProgress('w15', pointsToAdd);
 
       return { 
         collection: nextCollection,

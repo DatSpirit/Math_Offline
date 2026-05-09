@@ -109,14 +109,15 @@ const BattleArena: React.FC<BattleArenaProps> = ({
 
       {/* Turn Hint - Giảm margin để làm gọn phía trên */}
       <div className="mt-1 flex flex-col items-center gap-2 relative z-50">
-        <div className="hud-glass px-3 py-1.5 rounded-[24px] flex items-center gap-2 max-w-[85%] relative">
+        <div id="arena-turn-req" className="hud-glass px-3 py-1.5 rounded-[24px] flex items-center gap-2 max-w-[85%] relative">
           <div className="flex items-center gap-1 shrink-0">
             <motion.button 
+              id="arena-guide-btn"
               whileTap={{ scale: 0.9 }}
               onClick={() => setIsHelpOpen(true)}
-              className="text-amber-500"
+              className="bg-amber-500 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg shadow-amber-500/20 active:scale-95 transition-all"
             >
-              <AlertCircle size={14} fill="currentColor" className="text-white"/>
+              <AlertCircle size={14} strokeWidth={3} />
             </motion.button>
           </div>
           <div className="flex flex-col leading-tight">

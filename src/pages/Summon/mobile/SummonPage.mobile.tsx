@@ -5,7 +5,7 @@ import { BookOpenIcon, SparklesIcon, CoinIcon, GemIcon, ZapIcon } from '../../..
 import GachaRevealOverlay from '../../../components/modals/GachaRevealOverlay';
 import RewardClaimModal from '../../../components/modals/RewardClaimModal';
 import Confetti from 'react-confetti';
-import summonBg from '../../../assets/summon_grand.png';
+import summonBg from '../../../assets/summon_grand.webp';
 import '../Summon.css';
 
 // Hằng số các lá bài phẩm chất khác nhau cho Mobile
@@ -30,25 +30,34 @@ const SummonPageMobile: React.FC = () => {
   const [selectedTier, setSelectedTier] = useState<SummonTier | null>(null);
 
   return (
-    <div className="summon-page mobile flex flex-col h-full overflow-hidden relative">
-      {/* Magnificent Library Background (Contained in Main to sync Header) */}
+    <div className="summon-page mobile flex flex-col h-full overflow-hidden relative bg-[#fcf9f2]">
+      {/* Magnificent Library Background (Brightened for synchronization) */}
       <div 
         className="library-bg absolute inset-0 z-0 bg-cover bg-center"
         style={{ backgroundImage: `url(${summonBg})` }}
       >
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]"></div>
-        <div className="floating-dust"></div>
       </div>
 
+      {/* Subtle Ambient Background Decor */}
+      <div className="absolute inset-0 pointer-events-none opacity-[0.03] hologram-grid"></div>
+      <div className="math-particle-summon text-4xl top-40 right-10 opacity-[0.05]">Σ</div>
+
       <div className="relative z-10 flex-1 flex flex-col items-center p-4 summon-mobile-container">
-        <header className="text-center mb-6 summon-mobile-header">
+        <header className="text-center mb-6 summon-mobile-header mt-8">
           <motion.h1 
             initial={{ y: -10, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="text-4xl font-black text-amber-100 uppercase italic leading-none mb-2"
+            className="text-4xl font-black text-white uppercase italic leading-none mb-2 tracking-tighter"
           >
             Thư Viện Số
           </motion.h1>
+
+           {/* Librarian Quote at Bottom */}
+        <div className="mt-auto pb-8 px-8 text-center librarian-quote-mobile">
+           <p className="text-white font-black italic uppercase text-[9px] tracking-[0.2em] leading-relaxed">
+              "Đây là thư viện kiến thức toán học, bạn có thể học được nhiều điều. Bạn muốn thuê quyển sách nào?"
+           </p>
+        </div>
         </header>
 
         <div className="flex-1 flex flex-col justify-center w-full max-w-xs relative z-20 summon-bookshelf-mobile">
@@ -56,9 +65,9 @@ const SummonPageMobile: React.FC = () => {
            <motion.div 
              whileTap={{ scale: 0.95 }}
              onClick={() => setSelectedTier('summon_ultimate')}
-             className="flex items-center bg-[#431407]/90 border-2 border-amber-500/30 rounded-2xl p-3 gap-4 shadow-xl backdrop-blur-md summon-book-item"
+             className="flex items-center bg-white/30 border-2 border-white/30 rounded-[24px] p-3 gap-4 shadow-xl backdrop-blur-xl summon-book-item mb-3"
            >
-              <div className="summon-book m-0! w-16! h-24!">
+              <div className="summon-book m-0! w-16! h-24! shadow-2xl shadow-black/40">
                  <div className="book-cover book-ultimate border-l-8!">
                     <ZapIcon size={20} />
                  </div>
@@ -66,10 +75,10 @@ const SummonPageMobile: React.FC = () => {
                  <div className="book-bottom h-4!"></div>
               </div>
               <div className="flex-1">
-                 <h3 className="text-amber-100 font-black uppercase italic text-xs">Giao Ước Tối Thượng</h3>
+                 <h3 className="text-black font-black uppercase italic text-[11px] leading-tight">Giao Ước Tối Thượng</h3>
                  <div className="flex items-center gap-1 mt-1">
-                    <span className="text-amber-500 font-black text-sm">250</span>
-                    <GemIcon size={12} className="text-amber-500" />
+                    <span className="text-black font-black text-sm">250</span>
+                    <GemIcon size={12} className="text-amber-600" />
                  </div>
               </div>
            </motion.div>
@@ -78,9 +87,9 @@ const SummonPageMobile: React.FC = () => {
            <motion.div 
              whileTap={{ scale: 0.95 }}
              onClick={() => setSelectedTier('summon_rare')}
-             className="flex items-center bg-[#0f172a]/90 border-2 border-sky-500/30 rounded-2xl p-3 gap-4 shadow-xl backdrop-blur-md summon-book-item"
+             className="flex items-center bg-white/30 border-2 border-white/30 rounded-[24px] p-3 gap-4 shadow-xl backdrop-blur-xl summon-book-item mb-3"
            >
-              <div className="summon-book m-0! w-16! h-24!">
+              <div className="summon-book m-0! w-16! h-24! shadow-2xl shadow-black/40">
                  <div className="book-cover book-rare border-l-8!">
                     <SparklesIcon size={20} />
                  </div>
@@ -88,10 +97,10 @@ const SummonPageMobile: React.FC = () => {
                  <div className="book-bottom h-4!"></div>
               </div>
               <div className="flex-1">
-                 <h3 className="text-sky-100 font-black uppercase italic text-xs">Mật Tịch Hiếm</h3>
+                 <h3 className="text-black font-black uppercase italic text-[11px] leading-tight">Mật Tịch Hiếm</h3>
                  <div className="flex items-center gap-1 mt-1">
-                    <span className="text-sky-400 font-black text-sm">100</span>
-                    <GemIcon size={12} className="text-sky-400" />
+                    <span className="text-black font-black text-sm">100</span>
+                    <GemIcon size={12} className="text-sky-600" />
                  </div>
               </div>
            </motion.div>
@@ -100,9 +109,9 @@ const SummonPageMobile: React.FC = () => {
            <motion.div 
              whileTap={{ scale: 0.95 }}
              onClick={() => setSelectedTier('summon_normal')}
-             className="flex items-center bg-[#2d1a11]/90 border-2 border-amber-900/30 rounded-2xl p-3 gap-4 shadow-xl backdrop-blur-md summon-book-item"
+             className="flex items-center bg-white/30 border-2 border-white/30 rounded-[24px] p-3 gap-4 shadow-xl backdrop-blur-xl summon-book-item"
            >
-              <div className="summon-book m-0! w-16! h-24!">
+              <div className="summon-book m-0! w-16! h-24! shadow-2xl shadow-black/40">
                  <div className="book-cover book-normal border-l-8!">
                     <BookOpenIcon size={20} />
                  </div>
@@ -110,21 +119,16 @@ const SummonPageMobile: React.FC = () => {
                  <div className="book-bottom h-4!"></div>
               </div>
               <div className="flex-1">
-                 <h3 className="text-amber-200/60 font-black uppercase italic text-xs">Bản Thảo Phổ Thông</h3>
+                 <h3 className="text-black font-black uppercase italic text-[11px] leading-tight">Bản Thảo Phổ Thông</h3>
                  <div className="flex items-center gap-1 mt-1">
-                    <span className="text-amber-500 font-black text-sm">200</span>
-                    <CoinIcon size={12} className="text-amber-500" />
+                    <span className="text-black font-black text-sm">200</span>
+                    <CoinIcon size={12} className="text-amber-600" />
                  </div>
               </div>
            </motion.div>
         </div>
 
-        {/* Librarian Quote at Bottom */}
-        <div className="mt-auto pb-4 px-4 text-center librarian-quote-mobile">
-           <p className="text-[#ffbf00] font-black italic uppercase text-[10px] tracking-widest opacity-80">
-              "Đây là thư viện kiến thức toán học bạn có thể học được nhiều điều bạn muốn thuê sách nào?"
-           </p>
-        </div>
+       
       </div>
 
       <AnimatePresence>
@@ -137,7 +141,7 @@ const SummonPageMobile: React.FC = () => {
               exit={{ scale: 0.9, opacity: 0, y: 20 }} 
               className="summon-selection-modal relative rounded-[32px] p-6 w-full max-w-sm text-center"
             >
-               <h2 className="text-2xl font-black text-amber-100 uppercase italic mb-6">Triệu Hồi</h2>
+               <h2 className="text-2xl font-black text-primary uppercase italic mb-6">Triệu Hồi</h2>
                
                <div className="flex flex-col gap-4">
                   <button 
@@ -171,7 +175,7 @@ const SummonPageMobile: React.FC = () => {
                   </button>
                </div>
                
-               <p className="mt-6 text-amber-100/30 text-[8px] font-black uppercase tracking-widest">Chạm ra ngoài để đóng</p>
+               <p className="mt-6 text-primary/30 text-[8px] font-black uppercase tracking-widest">Chạm ra ngoài để đóng</p>
             </motion.div>
           </div>
         )}

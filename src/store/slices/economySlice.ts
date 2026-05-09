@@ -32,22 +32,21 @@ export const createEconomySlice = (
   winStreak: 0,
   /** Tổng số trận thắng */
   wins: 0,
-  /** Trạng thái đã hoàn thành hướng dẫn tân thủ */
-  hasCompletedTutorial: false,
   /** Chế độ đồ họa (ECO, BALANCED, ULTRA) */
   performanceMode: 'BALANCED' as 'ECO' | 'BALANCED' | 'ULTRA',
   /** Trạng thái tắt tiếng (Muted) */
   isMuted: false,
 
-  /** Đánh dấu đã xong hướng dẫn */
-  completeTutorial: () => set({ hasCompletedTutorial: true } as Partial<PlayerState>),
   /** Thiết lập chế độ hiệu năng */
   setPerformanceMode: (mode: 'ECO' | 'BALANCED' | 'ULTRA') => set({ performanceMode: mode } as Partial<PlayerState>),
   /** Bật/Tắt âm thanh */
   toggleMute: () => set((s: PlayerState) => ({ isMuted: !s.isMuted }) as Partial<PlayerState>),
 
   /** Thêm Vàng vào tài khoản */
-  addCoins: (amount: number) => set((state: PlayerState) => ({ coins: state.coins + amount }) as Partial<PlayerState>),
+  addCoins: (amount: number) => set((state: PlayerState) => {
+    state.updateQuestProgress('w5', amount); // Track Earn Gold Quest
+    return { coins: state.coins + amount } as Partial<PlayerState>;
+  }),
 
   /** Thêm Kim cương vào tài khoản */
   addGems: (amount: number) => set((state: PlayerState) => ({ gems: state.gems + amount }) as Partial<PlayerState>),
@@ -66,6 +65,19 @@ export const createEconomySlice = (
       return { level: state.level + 1, xp: newXP - nextLevelXP } as Partial<PlayerState>;
     }
     return { xp: newXP } as Partial<PlayerState>;
+  }),
+
+  /** Tăng chuỗi đúng liên tiếp và cập nhật nhiệm vụ d4 */
+  incrementConsecutiveSuccess: () => set((state: PlayerState) => {
+    const next = state.consecutiveSuccess + 1;
+    state.setQuestProgress('d4', next); // Cập nhật trực tiếp số chuỗi vào nhiệm vụ
+    return { consecutiveSuccess: next } as Partial<PlayerState>;
+  }),
+
+  /** Reset chuỗi đúng khi làm sai */
+  resetConsecutiveSuccess: () => set((state: PlayerState) => {
+    state.setQuestProgress('d4', 0); // Reset tiến độ nhiệm vụ chuỗi
+    return { consecutiveSuccess: 0 } as Partial<PlayerState>;
   }),
 
   /** Nhận thưởng điểm danh hàng ngày dựa trên thứ hạng rank */
@@ -134,6 +146,7 @@ export const createEconomySlice = (
       const nextWins = state.wins + 1;
       
       set({ wins: nextWins, winStreak: nextStreak, cardMastery: nextMastery } as Partial<PlayerState>);
+      state.updateQuestProgress('w10', 1); // Track Win Streak (simplified to total wins during streak)
 
       // Cập nhật tiến độ thành tựu (Achievements) liên quan đến thắng trận
       state.updateAchievementProgress('first_blood', 1);
@@ -205,6 +218,10 @@ export const createEconomySlice = (
 
     const earnedGold = (shouldGiveGold ? gold : 0) + replayGold;
     const earnedGems = shouldGiveGems ? gems : 0;
+    
+    if (shouldGiveGold) {
+      get().updateQuestProgress('w6', 1); // Track Campaign Stage Quest
+    }
 
     if (shouldGivePack && packType) {
       const packId = packType === 'UR' ? 'pack_ur' : packType === 'SR' ? 'pack_sr' : packType === 'R' ? 'R' : 'pack_operator';

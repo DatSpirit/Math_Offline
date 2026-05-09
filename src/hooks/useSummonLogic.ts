@@ -28,7 +28,7 @@ interface MathProblem {
 
 export const useSummonLogic = () => {
   const { coins, gems, addCoins, addGems, buyPack } = usePlayerStore();
-  const { playSound } = useSound();
+  const { playSound, stopSound } = useSound();
   const { showNotification } = useUIStore();
 
   // State quản lý việc mở thẻ và phần thưởng
@@ -83,13 +83,14 @@ export const useSummonLogic = () => {
   }, []);
 
   const finishSummon = useCallback((cards: CollectionCard[]) => {
+    stopSound('summon');
     setIsWormholeActive(false);
     setIsOpening(true);
-    playSound('submit');
+
 
     // Hiển thị pháo hoa nếu trúng thẻ cực hiếm
     setTimeout(() => {
-      playSound('win');
+      playSound('reward');
       if (cards.some(c => c.rarity === 'super' || c.rarity === 'ultra')) {
         setShowConfetti(true);
         playSound('combo');
@@ -104,7 +105,9 @@ export const useSummonLogic = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
     setIsSolving(false);
     setIsWormholeActive(true);
-    playSound(isCorrect ? 'reward' : 'loss');
+    playSound(isCorrect ? 'win' : 'loss'); // Âm thanh báo kết quả giải toán
+    playSound('summon'); // Bắt đầu âm thanh triệu hồi hố giun
+
 
     // Áp dụng Bonus 50% nếu đúng, Penalty 50% nếu sai
     const bonus = isCorrect ? 1.5 : 0.5;
@@ -198,6 +201,6 @@ export const useSummonLogic = () => {
     isSolving, currentProblem, timeLeft,
     isWormholeActive,
     initiateSummon, handleAnswer, skipWormhole,
-    freeSummonsUsed
+    freeSummonsUsed, stopSound
   };
 };

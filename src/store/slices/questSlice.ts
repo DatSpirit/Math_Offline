@@ -1,5 +1,5 @@
 import type { PlayerState } from './types';
-import { QUEST_POOL } from '../../data/questData';
+import { QUEST_POOL, DAILY_QUESTS, WEEKLY_QUESTS } from '../../data/questData';
 import type { Quest } from '../../types/player.types';
 import type { StoreApi } from 'zustand';
 
@@ -11,58 +11,87 @@ export const createQuestSlice = (
   set: StoreApi<PlayerState>['setState'],
   get: StoreApi<PlayerState>['getState']
 ) => ({
-  /** Danh sách 3 nhiệm vụ đang được hiển thị cho người chơi thực hiện */
+  /** Danh sách toàn bộ nhiệm vụ đang thực hiện (10 ngày + 15 tuần) */
   activeQuests: [] as Quest[],
-  /** Kho lưu trữ toàn bộ các mẫu nhiệm vụ có thể xuất hiện */
+  /** Kho lưu trữ toàn bộ các mẫu nhiệm vụ */
   questPool: QUEST_POOL,
-  /** Danh sách các ID nhiệm vụ đã hoàn thành trong ngày (nếu cần theo dõi thêm) */
-  completedQuests: [] as string[],
-  /** Thời điểm cuối cùng làm mới danh sách nhiệm vụ (dùng để reset sau 24h) */
+  /** Thời điểm cuối cùng làm mới nhiệm vụ hàng ngày */
   lastQuestReset: new Date().toISOString(),
+  /** Thời điểm cuối cùng làm mới nhiệm vụ hàng tuần */
+  lastWeeklyReset: new Date().toISOString(),
 
   /** 
-   * Cập nhật tiến độ của một nhiệm vụ cụ thể.
-   * @param id ID của mẫu nhiệm vụ (ví dụ: 'win_match')
-   * @param amount Giá trị tiến độ cộng thêm (ví dụ: +1 trận thắng)
+   * Cập nhật tiến độ của một nhiệm vụ cụ thể (Cộng dồn).
    */
   updateQuestProgress: (id: string, amount: number) => set((state: PlayerState) => ({
     activeQuests: state.activeQuests.map((q: Quest) => {
-      // Tìm nhiệm vụ có ID khớp và chưa hoàn thành
-      if (q.id.startsWith(id) && !q.completed) {
-        const nextCurrent = q.current + amount;
+      if ((q.id === id || q.id.startsWith(id + '_')) && !q.completed) {
+        const nextCurrent = Math.min(q.goal, q.current + amount);
         return { ...q, current: nextCurrent, completed: nextCurrent >= q.goal };
       }
       return q;
     })
   }) as Partial<PlayerState>),
 
-  /** Kiểm tra xem đã đến lúc làm mới nhiệm vụ chưa (sau 24 giờ hoặc khi mới vào game lần đầu) */
+  /** 
+   * Thiết lập giá trị tiến độ tuyệt đối cho nhiệm vụ (Dùng cho chuỗi thắng/liên tiếp).
+   */
+  setQuestProgress: (id: string, amount: number) => set((state: PlayerState) => ({
+    activeQuests: state.activeQuests.map((q: Quest) => {
+      if ((q.id === id || q.id.startsWith(id + '_')) && !q.completed) {
+        const nextCurrent = Math.min(q.goal, amount);
+        return { ...q, current: nextCurrent, completed: nextCurrent >= q.goal };
+      }
+      return q;
+    })
+  }) as Partial<PlayerState>),
+
+  /** Kiểm tra xem đã đến lúc làm mới nhiệm vụ chưa */
   checkAndResetQuests: () => {
-    const { lastQuestReset, activeQuests } = get();
-    const lastDate = new Date(lastQuestReset);
+    const { lastQuestReset, lastWeeklyReset, activeQuests } = get();
     const now = new Date();
     
-    const hoursDiff = (now.getTime() - lastDate.getTime()) / (1000 * 60 * 60);
+    // Reset Hàng ngày (24h)
+    const lastDaily = new Date(lastQuestReset);
+    const dailyDiff = (now.getTime() - lastDaily.getTime()) / (1000 * 60 * 60);
     
-    // Nếu quá 24h hoặc danh sách đang trống thì làm mới
-    if (hoursDiff >= 24 || activeQuests.length === 0) {
-      get().refreshDailyQuests();
+    // Reset Hàng tuần (7 ngày)
+    const lastWeekly = new Date(lastWeeklyReset || lastQuestReset);
+    const weeklyDiff = (now.getTime() - lastWeekly.getTime()) / (1000 * 60 * 60 * 24);
+
+    const hasDaily = activeQuests.some(q => q.type === 'daily');
+    const hasWeekly = activeQuests.some(q => q.type === 'weekly');
+
+    if (dailyDiff >= 24 || !hasDaily) {
+      get().refreshQuests('daily');
+    }
+
+    if (weeklyDiff >= 7 || !hasWeekly) {
+      get().refreshQuests('weekly');
     }
   },
 
-  /** Ngẫu nhiên chọn 3 nhiệm vụ mới từ Pool và thiết lập ID duy nhất theo thời gian */
-  refreshDailyQuests: () => {
-    const shuffled = [...QUEST_POOL].sort(() => 0.5 - Math.random());
-    const selected = shuffled.slice(0, 3).map((q: Quest) => ({
-      ...q,
-      id: `${q.id}_${Date.now()}` // Tạo ID duy nhất để không bị trùng lặp khi lưu trữ
-    }));
+  /** Làm mới danh sách nhiệm vụ theo loại */
+  refreshQuests: (type: 'daily' | 'weekly') => {
+    const { activeQuests } = get();
+    const pool = type === 'daily' ? DAILY_QUESTS : WEEKLY_QUESTS;
     
+    // Giữ lại các nhiệm vụ loại khác
+    const otherTypeQuests = activeQuests.filter(q => q.type !== type);
+    
+    // Khởi tạo mới các nhiệm vụ loại này
+    const newQuests = pool.map((q: Quest) => ({
+      ...q,
+      current: 0,
+      completed: false,
+      claimed: false,
+      id: `${q.id}_${Date.now()}` // Unique ID cho instance này
+    }));
+
     set({ 
-      activeQuests: selected,
-      lastQuestReset: new Date().toISOString()
+      activeQuests: [...otherTypeQuests, ...newQuests],
+      [type === 'daily' ? 'lastQuestReset' : 'lastWeeklyReset']: new Date().toISOString()
     } as Partial<PlayerState>);
-    console.log('Nhiệm vụ hàng ngày đã được làm mới!');
   },
 
   /** Nhận thưởng sau khi hoàn thành nhiệm vụ */
@@ -70,15 +99,20 @@ export const createQuestSlice = (
     const { activeQuests, coins, xp } = get();
     const quest = activeQuests.find((q: Quest) => q.id === id);
     
-    // Chỉ cho phép nhận nếu đã đạt mục tiêu và chưa nhận thưởng lần nào
-    if (quest && quest.current >= quest.goal && !quest.claimed) {
+    if (quest && quest.completed && !quest.claimed) {
+      // Track Weekly Quest for completing Daily Quests
+      if (quest.type === 'daily') {
+        get().updateQuestProgress('w13', 1);
+      }
+
       set({
         coins: coins + quest.reward,
-        xp: xp + (quest.reward / 2),
-        activeQuests: activeQuests.map((q: Quest) => q.id === id ? { ...q, claimed: true } : q)
+        gems: (get().gems || 0) + (quest.rewardGems || 0),
+        xp: xp + Math.floor(quest.reward * 0.2), // Thưởng XP bằng 20% vàng
+        activeQuests: get().activeQuests.map((q: Quest) => q.id === id ? { ...q, claimed: true } : q)
       } as Partial<PlayerState>);
-      return { success: true, reward: quest.reward };
+      return { success: true, reward: quest.reward, gems: quest.rewardGems };
     }
-    return { success: false, reward: 0 };
+    return { success: false, reward: 0, gems: 0 };
   }
 });

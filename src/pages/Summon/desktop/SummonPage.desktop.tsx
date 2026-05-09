@@ -5,7 +5,7 @@ import { BookOpenIcon, SparklesIcon, CoinIcon, GemIcon, ZapIcon } from '../../..
 import GachaRevealOverlay from '../../../components/modals/GachaRevealOverlay';
 import RewardClaimModal from '../../../components/modals/RewardClaimModal';
 import Confetti from 'react-confetti';
-import summonBg from '../../../assets/summon_grand.png';
+import summonBg from '../../../assets/summon_grand.webp';
 import '../Summon.css';
 
 // Hằng số các lá bài bay lơ lửng cho hố giun thay cho các con số

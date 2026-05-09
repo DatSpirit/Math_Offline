@@ -5,6 +5,7 @@ import { TURN_INFO } from '../../types/game';
 import { buildDeck, smartDraw, makeCard, HAND_SIZE } from '../../core/game/deckLogic';
 import { getAIPlay, validatePlay, evaluatePlay } from '../../core/game/matchEngine';
 import { ScoringPipeline } from '../../engine/ScoringPipeline';
+import { LogicScoringPipeline } from '../../engine/LogicScoringPipeline';
 import { usePlayerStore } from '../playerStore';
 import { useHistoryStore } from '../historyStore';
 import { useAuthStore } from '../authStore';
@@ -20,6 +21,8 @@ export const createGameMatchSlice = (
 ) => ({
   isTutorial: false,
   tutorialStep: 0,
+  tutorialId: null,
+  isTutorialPaused: false,
 
   startGame: (mode: GameMode, difficulty: AIDifficulty = 'medium', isTutorial: boolean = false) => {
     const collection = usePlayerStore.getState().collection;
@@ -47,7 +50,8 @@ export const createGameMatchSlice = (
       gameMode: mode,
       difficulty,
       isTutorial,
-      tutorialStep: isTutorial ? 1 : 0,
+      tutorialId: isTutorial ? 'battle' : null,
+      tutorialStep: 0,
       activePlayer: 1,
       currentTurn: 1,
       player1Hand: p1Deck.slice(0, HAND_SIZE),
@@ -276,7 +280,7 @@ export const createGameMatchSlice = (
         : getAIPlay(state.player2Hand, turn, aiDiff, targetScore);
 
       // --- NEW ENGINE INTEGRATION (VS AI / Campaign) ---
-      const pipeline = new ScoringPipeline();
+      const pipeline = state.gameMode === 'logic' ? new LogicScoringPipeline() : new ScoringPipeline();
       const engineResult = pipeline.calculate({
         player1: { 
           cards: playedCards, 
@@ -322,8 +326,6 @@ export const createGameMatchSlice = (
       });
     }
   },
-
-  setTutorialStep: (step: number) => set({ tutorialStep: step }),
 
   nextTurn: () => {
     const state = get();
@@ -388,7 +390,7 @@ export const createGameMatchSlice = (
       }
 
       if (state.isTutorial) {
-        usePlayerStore.getState().completeTutorial();
+        useAuthStore.getState().completeTutorial();
         usePlayerStore.getState().addCoins(500);
       }
 
@@ -437,7 +439,8 @@ export const createGameMatchSlice = (
 
   tickTimer: () => {
     const state = get();
-    if (state.isTutorial) return;
+    if (state.isTutorial && state.isTutorialPaused) return;
+    if (state.isTutorial && state.currentTurn === 1) return; // Legacy tutorial logic, can keep or remove
     if (state.phase !== 'player1_placing' && state.phase !== 'player2_placing') return;
     const newTime = state.timeLeft - 1;
     if (newTime < 0) {
@@ -450,6 +453,18 @@ export const createGameMatchSlice = (
   surrenderGame: () => {
     set({ phase: 'start_screen' });
   },
+
+  setTutorialStep: (step: number) => set({ tutorialStep: step }),
+  setIsTutorial: (val: boolean) => set((state) => ({ 
+    isTutorial: val,
+    isProcessing: val ? state.isProcessing : false,
+    skillMode: val ? state.skillMode : 'none',
+    timeLeft: (state.isTutorial && !val && state.timeLeft > 60) ? 60 : state.timeLeft
+  })),
+  setTutorialId: (id: 'home' | 'battle' | null) => set({ tutorialId: id }),
+  setTutorialPaused: (paused: boolean) => set({ isTutorialPaused: paused }),
+  setProcessing: (val: boolean) => set({ isProcessing: val }),
+  sendEmote: (player: 1 | 2, emoteId: string) => set({ activeEmote: { player, id: emoteId } }),
 });
 
 function createMatchRecord(state: GameState, p1Score: number, p2Score: number, winner: 'player' | 'ai' | 'tie', history: TurnResult[]): MatchRecord {

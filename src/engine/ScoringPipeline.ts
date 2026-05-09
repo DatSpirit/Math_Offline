@@ -19,7 +19,7 @@ export class ScoringPipeline {
    * - Level: Đã loại bỏ (không còn ảnh hưởng đến điểm).
    * - Sao (Stars): +10% hiệu lực mỗi sao (ví dụ 5 sao -> +50%).
    */
-  private getPotency(card: GameCard): number {
+  protected getPotency(card: GameCard): number {
     const stars = card.stars || 0;
     const redStars = card.redStars || 0;
     // Mỗi sao vàng cộng 10% sức mạnh kỹ năng
@@ -67,7 +67,7 @@ export class ScoringPipeline {
     };
   }
 
-  private initializeState(input: EngineInput): PipelineState {
+  protected initializeState(input: EngineInput): PipelineState {
     return {
       player1: { 
         ...input.player1, 
@@ -98,7 +98,7 @@ export class ScoringPipeline {
     };
   }
 
-  private runNeutralization(state: PipelineState) {
+  protected runNeutralization(state: PipelineState) {
     // Các hiệu ứng vô hiệu hóa được thực thi tuần tự
     this.effects.forEach(effect => effect.apply(state));
   }
@@ -106,7 +106,7 @@ export class ScoringPipeline {
   /**
    * Bước 2: Tính toán giá trị toán học thuần túy từ các thẻ bài trên bàn.
    */
-  private calculateBaseValues(state: PipelineState) {
+  protected calculateBaseValues(state: PipelineState) {
     ['player1', 'player2'].forEach((pKey) => {
       const p = pKey as 'player1' | 'player2';
       const cards = state[p].cards;
@@ -242,7 +242,7 @@ export class ScoringPipeline {
     });
   }
 
-  private applyOperatorSkills(state: PipelineState) {
+  protected applyOperatorSkills(state: PipelineState) {
     ['player1', 'player2'].forEach((pKey) => {
       const p = pKey as 'player1' | 'player2';
 
@@ -278,7 +278,7 @@ export class ScoringPipeline {
   /**
    * Bước 4: Áp dụng các hệ số nhân và bonus phần trăm.
    */
-  private applyMultipliers(state: PipelineState) {
+  protected applyMultipliers(state: PipelineState) {
     ['player1', 'player2'].forEach((pKey) => {
       const p = pKey as 'player1' | 'player2';
       const opp = p === 'player1' ? 'player2' : 'player1';
@@ -403,7 +403,7 @@ export class ScoringPipeline {
   /**
    * Bước 5: Các can thiệp đặc biệt thay đổi trực tiếp tổng điểm.
    */
-  private applyGlobalModifiers(state: PipelineState) {
+  protected applyGlobalModifiers(state: PipelineState) {
     // Công thức tính điểm tạm thời: Tổng = Giá trị gốc * (1 + % Bonus) * Hệ số nhân
     ['player1', 'player2'].forEach((pKey) => {
       const p = pKey as 'player1' | 'player2';
@@ -549,7 +549,7 @@ export class ScoringPipeline {
     });
   }
 
-  private finalize(state: PipelineState): EngineOutput {
+  protected finalize(state: PipelineState): EngineOutput {
     const p1Score = Math.max(0, state.player1.totalScore);
     const p2Score = Math.max(0, state.player2.totalScore);
     const winner = p1Score > p2Score ? 'player1' : p1Score < p2Score ? 'player2' : 'tie';

@@ -68,6 +68,8 @@ export const useGameLogic = () => {
   const sendEmote = useGameStore(s => s.sendEmote);
 
   const updateQuestProgress = usePlayerStore(s => s.updateQuestProgress);
+  const incrementConsecutiveSuccess = usePlayerStore(s => s.incrementConsecutiveSuccess);
+  const resetConsecutiveSuccess = usePlayerStore(s => s.resetConsecutiveSuccess);
   const addCoins = usePlayerStore(s => s.addCoins);
   const { playSound, stopSound, stopBGM } = useSound();
   const { triggerShake, shakeIntensity } = useJuice();
@@ -149,13 +151,34 @@ export const useGameLogic = () => {
         setShowResultModal(false);
       }, 0);
     }
-  }, [phase, currentTurn, setProcessing, clearAllTimers]);
+  }, [phase, currentTurn, isTutorial, setProcessing, clearAllTimers]);
 
   // Xử lý logic kết quả vòng đấu (Âm thanh, Điểm số, Quest)
   useEffect(() => {
     if (phase === 'round_result' && lastBattleEvents.length > 0 && !isAnimatingEvents && !isAnimatingRef.current && processedRoundRef.current !== currentTurn) {
       processedRoundRef.current = currentTurn;
       isAnimatingRef.current = true;
+
+      // Track Math Progress
+      if (lastResult?.playerValue && lastResult.playerValue > 0) {
+        updateQuestProgress('d2', 1);
+        updateQuestProgress('w1', 1);
+        incrementConsecutiveSuccess();
+
+        // Track Card Usage Quests
+        const playerCards = lastResult.playerCards || [];
+        const opCards = playerCards.filter(c => c.type === 'operator');
+        if (opCards.length > 0) {
+          updateQuestProgress('w8', opCards.length); // Sử dụng 50 thẻ phép tính (Weekly)
+          
+          const multDivCount = opCards.filter(c => c.value === '*' || c.value === '/').length;
+          if (multDivCount > 0) {
+            updateQuestProgress('d8', multDivCount); // Sử dụng 5 thẻ Nhân/Chia (Daily)
+          }
+        }
+      } else {
+        resetConsecutiveSuccess();
+      }
       
       // Bắt đầu đếm ngược 3, 2, 1
       setBattleCountdown(3);
@@ -232,7 +255,7 @@ export const useGameLogic = () => {
         return { p1Delta, p2Delta };
       });
 
-      let delay = 3500;
+      let cumulativeDelay = 3500;
       skillEvents.forEach((event, index) => {
         addTimer(setTimeout(() => {
           if (!event) return;
@@ -252,15 +275,35 @@ export const useGameLogic = () => {
           
           // Sound/Shake effects
           if (!isEco) {
-            if (['SKILL_ACTIVATED', 'MULTIPLIER_HIT', 'GLOBAL_EFFECT'].includes(event.type)) {
-               playSound(event.type === 'MULTIPLIER_HIT' ? 'combo' : 'upgrade');
-               triggerShake(150);
+            const isSkillType = ['SKILL_ACTIVATED', 'GLOBAL_EFFECT', 'BONUS_APPLIED', 'POOL_TRANSFER'].includes(event.type) || 
+                               (event.type === 'VALUE_MODIFIED' && event.sourceCardId);
+
+            if (isSkillType) {
+              // Phân loại âm thanh dựa trên mục tiêu và mô tả
+              const isAttack = event.targetPlayer && event.targetPlayer !== event.displaySide;
+              const isDefense = event.description.toLowerCase().includes('đỡ') || 
+                               event.description.toLowerCase().includes('giảm') ||
+                               event.description.toLowerCase().includes('chặn') ||
+                               event.description.toLowerCase().includes('vô hiệu');
+              
+              if (isAttack) playSound('attack');
+              else if (isDefense) playSound('defense');
+              else playSound('skill');
+              
+              triggerShake(150);
+            } else if (event.type === 'MULTIPLIER_HIT') {
+               playSound('combo');
+               triggerShake(120);
             } else if (event.type === 'NEUTRALIZED') {
-               playSound('loss');
+               playSound('defense'); // Vô hiệu hóa có thể coi là phòng thủ
                triggerShake(80);
+            } else if (event.type === 'TEXT_POPUP' && event.skillName === 'TRỰC GIAO') {
+               playSound('defense'); // Tiếng chặn đòn cho Thẻ 4
             }
           } else {
-            if (['SKILL_ACTIVATED', 'MULTIPLIER_HIT', 'GLOBAL_EFFECT'].includes(event.type)) playSound('combo');
+            // Chế độ tiết kiệm: chỉ phát âm thanh cơ bản
+            if (event.type === 'SKILL_ACTIVATED') playSound('skill');
+            else if (event.type === 'MULTIPLIER_HIT') playSound('combo');
           }
 
           // Kết thúc chuỗi sự kiện
@@ -279,14 +322,14 @@ export const useGameLogic = () => {
               }, 800));
             }, 1800));
           }
-        }, delay));
+        }, cumulativeDelay));
 
         const durationMap: Record<string, number> = isEco ? {
           'SKILL_ACTIVATED': 1200, 'MULTIPLIER_HIT': 1500, 'GLOBAL_EFFECT': 1500, 'NEUTRALIZED': 1000, 'POOL_TRANSFER': 800, 'VALUE_MODIFIED': 800
         } : {
           'SKILL_ACTIVATED': 3000, 'MULTIPLIER_HIT': 3500, 'GLOBAL_EFFECT': 4000, 'NEUTRALIZED': 2500, 'POOL_TRANSFER': 2000, 'VALUE_MODIFIED': 1800
         };
-        delay += (durationMap[event.type] || 2000) + (isEco ? 400 : 800);
+        cumulativeDelay += (durationMap[event.type] || 2000) + (isEco ? 400 : 800);
       });
 
       if (lastBattleEvents.length > 0 && skillEvents.length === 0) {
@@ -318,12 +361,15 @@ export const useGameLogic = () => {
        stopBGM();
        stopSound('timer');
        
-       updateQuestProgress('q9', 1);
-       updateQuestProgress('q5', 1);
-
+       // Cập nhật tiến độ nhiệm vụ (ID d3: Thắng trận, w2: Thắng tuần)
        if (player1Score > player2Score) {
-          updateQuestProgress('q1', 1);
-          if (difficulty === 'hard' && gameMode === 'vs_ai') updateQuestProgress('q10', 1);
+          updateQuestProgress('d3', 1); // Thắng 3 trận (Daily)
+          updateQuestProgress('w2', 1); // Thắng 30 trận (Weekly)
+          
+          if (difficulty === 'hard' && gameMode === 'vs_ai') {
+             updateQuestProgress('d10', 1); // Thắng AI Khó (Daily)
+             updateQuestProgress('w11', 1); // Thắng AI Khó (Weekly)
+          }
           playSound('win', 0.8);
        } else if (player1Score < player2Score) {
           playSound('loss', 0.8);
@@ -360,10 +406,10 @@ export const useGameLogic = () => {
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
-      activationConstraint: { distance: 5 },
+      activationConstraint: { distance: 10 },
     }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 0, tolerance: 8 },
+      activationConstraint: { distance: 10 },
     })
   );
 

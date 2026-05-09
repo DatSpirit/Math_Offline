@@ -43,10 +43,10 @@ export const useShopLogic = () => {
       }));
       setOpenedCards(newCards);
       setIsOpening(true);
-      playSound('submit');
+      playSound('summon');
 
       setTimeout(() => {
-        playSound('win');
+        playSound('reward');
         if (newCards.some(c => c.rarity === 'super' || c.rarity === 'ultra')) {
           setShowConfetti(true);
           playSound('combo');
@@ -55,7 +55,7 @@ export const useShopLogic = () => {
         buyPack(newCards);
       }, 1500);
     } else {
-      playSound('win');
+      playSound('reward');
       setRewardModal({ 
         isOpen: true, 
         rewards: { 

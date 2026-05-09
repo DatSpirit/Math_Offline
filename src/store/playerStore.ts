@@ -27,9 +27,10 @@ const INITIAL_ECONOMY = {
   lastWeeklyRewardClaimed: null,
   winStreak: 0,
   wins: 0,
-  hasCompletedTutorial: false,
+  consecutiveSuccess: 0,
   isMuted: false,
   lastQuestReset: new Date().toISOString(),
+  lastWeeklyReset: new Date().toISOString(),
   transactions: [],
   hasHydrated: false,
   pendingUnlocks: [],
@@ -85,8 +86,9 @@ export const usePlayerStore = create<PlayerState>()(
         if (today !== lastReset) {
           console.log(`[System] Daily Reset Triggered: ${today}`);
           
-          // 1. Reset Quests
-          state.refreshDailyQuests();
+          // Track Login Quests
+          state.updateQuestProgress('d1', 1);
+          state.updateQuestProgress('w9', 1);
           
           // 2. Reset Shop Limits
           set({ 
@@ -97,6 +99,9 @@ export const usePlayerStore = create<PlayerState>()(
             lastDailyReset: now.toISOString()
           } as Partial<PlayerState>);
         }
+
+        // 1. Reset Quests (Luôn kiểm tra tiến độ ngày/tuần hoặc sự thiếu hụt dữ liệu)
+        state.checkAndResetQuests();
       },
 
       /** Cập nhật trạng thái dữ liệu đã được tải xong từ bộ nhớ (LocalStorage) */
@@ -108,7 +113,7 @@ export const usePlayerStore = create<PlayerState>()(
 
       /** Hàm khung cho việc xóa toàn bộ tài khoản (hiện chưa triển khai logic sâu) */
       resetAccount: () => {
-         // Cần triển khai thêm nếu muốn xóa triệt để LocalStorage
+         get().resetProgress();
       },
 
       /** 
@@ -119,8 +124,8 @@ export const usePlayerStore = create<PlayerState>()(
         set({
           ...INITIAL_ECONOMY,
           collection: STARTER_COLLECTION,
-          activeQuests: QUEST_POOL.slice(0, 3),
-          questPool: QUEST_POOL.slice(3),
+          activeQuests: QUEST_POOL, // Load toàn bộ 10 ngày + 15 tuần
+          questPool: [],
         } as Partial<PlayerState>);
       },
     }),

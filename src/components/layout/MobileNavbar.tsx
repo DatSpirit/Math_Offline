@@ -1,5 +1,4 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { SwordIcon, ScrollIcon, LayersIcon, CartIcon, ClockIcon, BookOpenIcon } from '../shared/Icons';
 import { useSound } from '../../hooks/useSound';
 
@@ -12,12 +11,13 @@ const NAV_ITEMS = [
   { name: 'Shop', path: '/shop', icon: CartIcon },
 ];
 
-
 const MobileNavbar: React.FC = () => {
   const { playSound } = useSound();
+  const location = useLocation();
+  const isSummon = location.pathname === '/summon';
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 hud-glass px-2 pb-safe">
+    <nav className={`fixed bottom-0 left-0 right-0 z-50 px-2 pb-safe transition-all duration-300 ${isSummon ? 'bg-[#fcf9f2] border-t-4 border-white shadow-2xl' : 'hud-glass'}`}>
       <div className="flex items-center justify-around h-20">
         {NAV_ITEMS.map((item) => (
           <NavLink
